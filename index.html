@@ -167,6 +167,7 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .tag.due{background:transparent;border-style:dotted;color:var(--muted)}
 .tag.ret{background:var(--slate-bg);color:var(--slate);border-color:transparent}
 .tag.chk{background:transparent;border:1px solid var(--blue);color:var(--blue)}
+.tag.dep{background:transparent;border:1px dashed var(--ink2);color:var(--ink2);font-weight:800}
 .tag.ph{background:var(--rose-soft);border-style:solid;border-color:var(--rose-line);color:var(--rose-2)}
 
 /* 내역 사진(항목마다 선택 첨부) */
@@ -575,6 +576,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .pay-actions{display:flex;flex-direction:column;gap:7px;margin-top:11px}
 .pay-actions .btn{width:100%}
 .pay-note{font-size:10.5px;color:var(--muted);line-height:1.5;margin:8px 1px 0;word-break:keep-all}
+.pay-fields{border-top:1px dashed var(--line);margin-top:11px;padding-top:11px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.pay-fields .fl em{font-style:normal;font-weight:600;color:var(--muted);opacity:.85}
+.pay-fields .row2{gap:8px}
 
 /* 오늘 예정지출 배너 */
 .plan-bn{background:var(--amber-bg);border:1px solid rgba(168,106,42,.28);border-radius:14px;padding:11px 12px;margin:0 0 10px;box-shadow:var(--shadow)}
@@ -869,6 +873,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
             <input id="f-paid" type="date" aria-label="입금일">
           </div>
         </div>
+        <label class="f"><span class="fl">입금자명 <em>선택 · 입금 확인 팝업에서도 적을 수 있어요</em></span><input id="f-depositor" type="text" placeholder="예) 홍길동" autocomplete="off"></label>
         <div class="f"><span class="fl">단톡방</span><div class="chiprow" id="f-groups"></div></div>
         <div class="f"><span class="fl">계정</span><div class="chiprow" id="f-accounts"></div><span class="ph-status" id="f-acct-hint" hidden></span></div>
         <div class="f"><span class="fl">배송</span><div class="chiprow" id="f-ships"></div></div>
@@ -1350,6 +1355,8 @@ function normRev(r){
     paid_accounts:(accounts.length>=2?paidAcc:[]),
     paid_amount:paidAmt,
     memo:r.memo||'',
+    /* 입금자명 — 선택 입력. 은행 입금내역의 이름과 맞춰 보려고 남긴다 */
+    depositor:String(r.depositor==null?'':r.depositor).trim().slice(0,40),
     photos:photoNames(r.photos)
   };
 }
@@ -1797,7 +1804,7 @@ function amountHit(q,vals){
 }
 function reviewHit(r,q){
   if(!q.raw)return true;
-  var hay=(r.name+' '+r.memo+' '+r.group+' '+acctText(r)).toLowerCase();
+  var hay=(r.name+' '+r.memo+' '+r.group+' '+acctText(r)+' '+(r.depositor||'')).toLowerCase();
   if(hay.indexOf(q.raw)>=0)return true;
   if(!q.digits)return false;
   if(dateHit(q.digits,r.date)||dateHit(q.digits,r.deadline)||dateHit(q.digits,r.paid_date)||dateHit(q.digits,r.dueDate))return true;
@@ -1873,6 +1880,7 @@ function revCardHTML(r){
       pdone.forEach(function(a){tags+='<span class="tag paidpart">입금 '+esc(a)+'</span>';});
     }
   }
+  if(r.depositor)tags+='<span class="tag dep">입금자 '+esc(r.depositor)+'</span>';
 
   var memoText=String(r.memo||'').replace(/^반품\s*[,·]?\s*/,'');
   var calc=(Number(r.qty)>1)?'<div class="rev-calc num">'+fmt(r.unit)+' × '+r.qty+'</div>':'';
@@ -1996,9 +2004,9 @@ $('#ledger-list').addEventListener('click',function(e){
   if(!r)return;
   var act=btn.getAttribute('data-act');
   if(act==='toggle'){
-    /* 계정이 여러 개면 바로 완료하지 않고 계정별 입금 확인 시트를 연다 */
-    if(r.status!=='paid'&&revAccounts(r).length>=2){openPaidSheet(r.id);return;}
-    var changed=setPaid(r.id,null);
+    /* 누르면 바로 완료하지 않고 입금 확인 시트를 연다(입금일·리뷰비·입금자명은 선택) */
+    if(r.status!=='paid'){openPaidSheet(r.id);return;}
+    var changed=setPaid(r.id,false);
     if(!changed)return;
     afterDataChange();
     toast(changed.status==='paid'?(changed.name+' 입금완료 · 입금일 '+shortDate(changed.paid_date)):(changed.name+' 미입금으로 되돌렸어요'));
@@ -2038,9 +2046,10 @@ function setPaid(id,on){
   return r;
 }
 
-/* ---------- 계정별 입금 확인 시트 ---------- */
+/* ---------- 입금 확인 시트 (입금일·추가 리뷰비·입금자명은 모두 선택) ---------- */
 var paidTarget=null;
 var paidPick={};
+var payForm={date:'',extra:'',depositor:''};
 
 function paidShare(t,n,k){return n>0?Math.round(t*k/n):0;}
 function openPaidSheet(id){
@@ -2048,6 +2057,8 @@ function openPaidSheet(id){
   if(!r)return;
   paidTarget=r.id;
   paidPick={};
+  /* 입금일은 오늘로 미리 채우고, 리뷰비·입금자명은 이미 적혀 있으면 그대로 보여 준다 */
+  payForm={date:todayISO(),extra:(Number(r.extraFee)||0)?moneyText(r.extraFee):'',depositor:r.depositor||''};
   renderPaidSheet();
   $('#paid-sheet').hidden=false;
   document.body.style.overflow='hidden';
@@ -2057,7 +2068,15 @@ function closePaidSheet(){
   if(s)s.hidden=true;
   paidTarget=null;
   paidPick={};
+  payForm={date:'',extra:'',depositor:''};
   if($('#sheet').hidden&&$('#lightbox').hidden)document.body.style.overflow='';
+}
+/* 시트에 적힌 값을 먼저 읽어 둔다 — 다시 그려도 입력이 날아가지 않게 */
+function paySheetRead(){
+  var d=$('#ps-date'),ex=$('#ps-extra'),dep=$('#ps-depositor');
+  if(d)payForm.date=d.value==null?'':String(d.value);
+  if(ex)payForm.extra=ex.value==null?'':String(ex.value);
+  if(dep)payForm.depositor=dep.value==null?'':String(dep.value);
 }
 function renderPaidSheet(){
   var host=$('#paid-body');
@@ -2067,66 +2086,105 @@ function renderPaidSheet(){
   var acc=revAccounts(r), t=total(r), n=acc.length;
   var done=paidAccountList(r);
   var left=Math.max(0,n-done.length);
-  var rows=acc.map(function(a,i){
-    var amt=paidShare(t,n,i+1)-paidShare(t,n,i);
-    var isDone=done.indexOf(a)>=0;
-    var on=isDone||!!paidPick[a];
-    return '<label class="pay-row'+(on?' on':'')+(isDone?' done':'')+'" data-payacc="'+esc(a)+'">'+
-      '<input type="checkbox" data-paychk="'+esc(a)+'"'+(on?' checked':'')+(isDone?' disabled':'')+'>'+
-      '<span class="pr-main"><span class="pr-n">'+esc(a)+'</span>'+
-        '<span class="pr-m">'+(isDone?'이미 입금 처리됨':'이번에 입금됨으로 기록')+'</span></span>'+
-      (isDone?'<span class="pr-ok">입금</span>':'<span class="pr-a num">'+fmt(amt)+'원</span>')+
-    '</label>';
-  }).join('');
+  var rows='';
+  if(n>=2){
+    rows=acc.map(function(a,i){
+      var amt=paidShare(t,n,i+1)-paidShare(t,n,i);
+      var isDone=done.indexOf(a)>=0;
+      var on=isDone||!!paidPick[a];
+      return '<label class="pay-row'+(on?' on':'')+(isDone?' done':'')+'" data-payacc="'+esc(a)+'">'+
+        '<input type="checkbox" data-paychk="'+esc(a)+'"'+(on?' checked':'')+(isDone?' disabled':'')+'>'+
+        '<span class="pr-main"><span class="pr-n">'+esc(a)+'</span>'+
+          '<span class="pr-m">'+(isDone?'이미 입금 처리됨':'이번에 입금됨으로 기록')+'</span></span>'+
+        (isDone?'<span class="pr-ok">입금</span>':'<span class="pr-a num">'+fmt(amt)+'원</span>')+
+      '</label>';
+    }).join('');
+  }
   var pickN=Object.keys(paidPick).filter(function(k){return paidPick[k];}).length;
   var remainAmt=Math.max(0,t-paidAmount(r));
+  var fields='<div class="pay-fields">'+
+      '<label class="f"><span class="fl">입금일 <em>비워도 돼요</em></span>'+
+        '<input id="ps-date" type="date" value="'+esc(payForm.date||'')+'"></label>'+
+      '<div class="row2">'+
+        '<label class="f"><span class="fl">추가 리뷰비</span>'+
+          '<input id="ps-extra" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0" value="'+esc(moneyText(payForm.extra||''))+'"></label>'+
+        '<label class="f"><span class="fl">입금자명</span>'+
+          '<input id="ps-depositor" type="text" autocomplete="off" placeholder="예) 홍길동" value="'+esc(payForm.depositor||'')+'"></label>'+
+      '</div>'+
+      '<p class="pay-note">셋 다 선택사항이에요. 그대로 비워 두고 확인을 눌러도 입금완료로 넘어가요.</p>'+
+    '</div>';
+  var actions=(n>=2)?
+      ('<div class="pay-actions">'+
+        '<button type="button" class="btn solid" data-payall="1"'+(left>0?'':' disabled')+'>전체 입금완료 · '+won(remainAmt)+'</button>'+
+        '<button type="button" class="btn" data-paypick="1"'+(pickN>0?'':' disabled')+'>선택한 '+pickN+'개 계정만 입금</button>'+
+        '<button type="button" class="btn ghost" data-pclose="1">취소</button>'+
+      '</div>')
+    : ('<div class="pay-actions">'+
+        '<button type="button" class="btn solid" data-payall="1">입금완료</button>'+
+        '<button type="button" class="btn ghost" data-pclose="1">취소</button>'+
+      '</div>');
   host.innerHTML='<div class="paysum">'+
       '<div><div class="ps-t">'+esc(r.name||'이름 없음')+'</div>'+
-      '<div class="ps-s">계정 '+n+'개 · 전체 '+won(t)+(done.length?' · 이미 입금 '+done.length+'개':'')+'</div></div>'+
+      '<div class="ps-s">'+(n>=2?
+        ('계정 '+n+'개 · 전체 '+won(t)+(done.length?' · 이미 입금 '+done.length+'개':'')):
+        ('전체 '+won(t)+(done.length?' · 일부 입금 '+won(paidAmount(r)):'')))+'</div></div>'+
       '<div class="ps-a">'+fmt(t)+'원</div>'+
     '</div>'+
     rows+
-    '<p class="pay-note">이번에 입금된 계정만 골라 주세요. 고른 계정 수만큼만 입금 처리되고, 남은 계정은 미입금으로 남아요.</p>'+
-    '<div class="pay-actions">'+
-      '<button type="button" class="btn solid" data-payall="1"'+(left>0?'':' disabled')+'>전체 입금완료 · '+won(remainAmt)+'</button>'+
-      '<button type="button" class="btn" data-paypick="1"'+(pickN>0?'':' disabled')+'>선택한 '+pickN+'개 계정만 입금</button>'+
-      '<button type="button" class="btn ghost" data-pclose="1">취소</button>'+
-    '</div>';
+    (n>=2?'<p class="pay-note">이번에 입금된 계정만 골라 주세요. 고른 계정 수만큼만 입금 처리되고, 남은 계정은 미입금으로 남아요.</p>':'')+
+    fields+
+    actions;
 }
+/* 확인 — 고른 계정만(또는 전체) 입금 처리하고, 적어 둔 입금일·리뷰비·입금자명을 함께 저장한다 */
 function confirmPaid(pick){
+  paySheetRead();
   var r=reviews.filter(function(x){return x.id===paidTarget;})[0];
   if(!r)return;
   var acc=revAccounts(r), n=acc.length, t=total(r);
   var done=paidAccountList(r).slice();
   var add;
-  if(pick===null){
+  if(n<2||pick===null){
     add=acc.filter(function(a){return done.indexOf(a)<0;});
   }else{
     add=pick.filter(function(a){return acc.indexOf(a)>=0&&done.indexOf(a)<0;});
     if(!add.length){toast('이번에 입금된 계정을 먼저 골라 주세요');return;}
   }
-  if(!add.length){closePaidSheet();return;}
   add.forEach(function(a){if(done.indexOf(a)<0)done.push(a);});
   var newDone=acc.filter(function(a){return done.indexOf(a)>=0;});
-  r.paid_accounts=newDone;
-  if(newDone.length>=n){
+  var fee=moneyNum(payForm.extra);
+  var feeChanged=(fee!==(Number(r.extraFee)||0));
+  r.extraFee=fee;
+  r.depositor=String(payForm.depositor||'').trim();
+  if(n<2||newDone.length>=n){
     r.status='paid';
+    r.paid_accounts=(n>=2?newDone:acc.slice());
     r.paid_amount=t;
   }else{
     r.status='unpaid';
+    r.paid_accounts=newDone;
     r.paid_amount=paidShare(t,n,newDone.length);
   }
-  if(!r.paid_date)r.paid_date=todayISO();
+  /* 입금일은 적힌 날짜로. 칸을 비워 두면 원래 있던 입금일을 건드리지 않는다 */
+  if(payForm.date)r.paid_date=payForm.date;
   saveRev(normRev(r));
   justStamped[r.id]=1;
   var left=n-newDone.length;
+  var nm=r.name||'리뷰';
+  var msg;
+  if(n<2||left<=0)msg=nm+' 입금완료'+(r.paid_date?' · 입금일 '+shortDate(r.paid_date):'');
+  else msg=nm+' '+add.length+'계정 입금 처리 · 남은 '+left+'계정';
+  if(feeChanged)msg+=' · 리뷰비 '+won(fee);
+  if(r.depositor)msg+=' · 입금자 '+r.depositor;
   closePaidSheet();
   afterDataChange();
-  toast(left>0?(r.name+' '+add.length+'계정 입금 처리 · 남은 '+left+'계정'):(r.name+' 입금완료 · '+n+'계정 전체'));
+  toast(msg);
 }
+$('#paid-sheet').addEventListener('input',function(){paySheetRead();});
 $('#paid-sheet').addEventListener('change',function(e){
   var c=e.target.closest?e.target.closest('[data-paychk]'):null;
-  if(!c||!paidTarget)return;
+  if(!c)return;
+  paySheetRead();
+  if(!paidTarget)return;
   var a=c.getAttribute('data-paychk');
   if(c.checked)paidPick[a]=1;else delete paidPick[a];
   renderPaidSheet();
@@ -2255,7 +2313,7 @@ function draftSnapshot(){
   if(formType==='review'){
     d.name=$('#f-name').value;d.unit=$('#f-unit').value;d.qty=$('#f-qty').value;
     d.extra=$('#f-extra').value;d.date=$('#f-date').value;d.deadline=$('#f-deadline').value;
-    d.due=$('#f-due').value;d.paid=$('#f-paid').value;d.paidchk=$('#f-paidchk').checked;
+    d.due=$('#f-due').value;d.paid=$('#f-paid').value;d.paidchk=$('#f-paidchk').checked;d.dep=$('#f-depositor').value;
     d.memo=$('#f-memo').value;d.group=formRev.group;d.accounts=(formRev.accounts||[]).slice();d.ship=formRev.ship;
   }else if(formType==='side'){
     d.title=$('#s-title').value;d.amount=$('#s-amount').value;d.date=$('#s-date').value;
@@ -2327,6 +2385,7 @@ function applyDraft(){
     if(d.deadline)$('#f-deadline').value=d.deadline;
     if(d.due!=null)$('#f-due').value=d.due;
     if(d.memo!=null)$('#f-memo').value=d.memo;
+    if(d.dep!=null)$('#f-depositor').value=d.dep;
     $('#f-paidchk').checked=!!d.paidchk;
     if(d.paidchk&&d.paid)$('#f-paid').value=d.paid;
     formRev.group=d.group||'';
@@ -2571,6 +2630,7 @@ function openSheet(mode,item){
     var paid=!!(r&&r.status==='paid');
     $('#f-paidchk').checked=paid;
     $('#f-paid').value=paid&&r.paid_date?r.paid_date:'';
+    $('#f-depositor').value=r?(r.depositor||''):'';
     updateCalc();
   }else if(t==='side'){
     var e=item?normEntry(item):null;
@@ -2690,6 +2750,7 @@ function submitReview(){
     accounts:(formRev.accounts||[]).slice(),
     ship:formRev.ship||'실배송',
     memo:$('#f-memo').value.trim(),
+    depositor:$('#f-depositor').value.trim(),
     photos:formPhotos.slice(),
     status:paidChk?'paid':'unpaid',
     /* 계정별 부분입금 기록은 수정으로 지워지지 않게 그대로 살린다 */
@@ -3454,6 +3515,7 @@ function dayRowRev(r,kind){
     if(r.group)meta.push(r.group);
     meta.push(r.status==='paid'?('입금 '+(r.paid_date?shortDate(r.paid_date):'일 미기록')):'미입금');
     if(pay&&Number(r.extraFee)>0)meta.push('리뷰비 '+fmt(Number(r.extraFee)));
+    if(pay&&r.depositor)meta.push('입금자 '+r.depositor);
   }
   var ph=photoNames(r.photos);
   var phTag=ph.length?'<span class="dr-ph" data-zoom="'+esc(photoURL(ph[0]))+'" data-zoom-label="'+esc(photoLabel(r.name||'리뷰',0))+'">📷'+ph.length+'</span>':'';
@@ -4925,7 +4987,8 @@ function renderBackupSheet(){
     '</div>'+
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
-    '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>';
+    '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
+    '<p class="bk-note">앱 버전 <b>v9</b> · 2026-12-10 — 입금 확인 팝업(입금일·추가 리뷰비·입금자명)과 자동 업데이트가 들어갔어요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -5007,10 +5070,22 @@ function bootApp(){
 /* 저장된 사진을 먼저 읽고 화면을 그린다(사진이 없거나 저장소를 못 쓰면 그냥 시작) */
 photosLoad().then(bootApp,bootApp);
 
-/* 홈 화면 앱(PWA): 서비스워커 등록 — 오프라인에서도 열린다 */
+/* 홈 화면 앱(PWA): 서비스워커 등록 — 오프라인에서도 열리고, 새 버전이 올라오면 바로 바뀐다 */
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  var swHadController=!!navigator.serviceWorker.controller;
+  var swReloading=false;
   window.addEventListener('load',function(){
-    navigator.serviceWorker.register('./sw.js').catch(function(){});
+    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+      /* 열 때마다 새 서비스워커를 확인한다(iOS는 백그라운드에서 받아 두고 다음 실행에 써서 늦게 바뀐다) */
+      try{reg.update();}catch(e){}
+      setInterval(function(){try{reg.update();}catch(e){}},60*1000);
+    }).catch(function(){});
+  });
+  /* 기존 서비스워커가 새 것으로 바뀐 순간에만 한 번 새로 고침(처음 설치 때는 넘어간다) */
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!swHadController||swReloading)return;
+    swReloading=true;
+    location.reload();
   });
 }
 
