@@ -613,6 +613,39 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .qbulk-tip b{color:var(--ink2);font-weight:700}
 #qbulk-preview{margin-top:10px}
 #qbulk-preview:empty{display:none}
+/* ---- 🎟️ 포인트·쿠폰: 수입·지출과 분리된 칸 ---- */
+.ent-amt.point{color:var(--rose-2)}
+.tb.point{background:var(--rose-soft);color:var(--rose-2)}
+.dr-a.point{color:var(--rose-2)}
+#point-card{margin-top:12px}
+.pc{padding:13px 13px 12px;background:var(--paper);border:1px solid var(--rose-line);border-radius:16px;box-shadow:var(--shadow);min-width:0}
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;background:transparent;font:inherit;padding:0;cursor:pointer;text-align:left}
+.pc-t{font-size:13.5px;font-weight:800;letter-spacing:-.03em}
+.pc-chev{font-size:12px;color:var(--muted)}
+.pc-note{margin:3px 0 10px;font-size:10.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.pc-nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.pc-cell{background:var(--paper2);border:1px solid var(--line2);border-radius:12px;padding:9px 10px;min-width:0}
+.pc-l{display:block;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:-.01em}
+.pc-v{display:block;font-family:var(--mono);font-size:17px;font-weight:700;letter-spacing:-.04em;margin-top:1px;color:var(--rose-2);white-space:nowrap}
+.pc-cell.all .pc-v{color:var(--ink)}
+.pc-s{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-top:1px}
+.pc-add{width:100%;margin-top:9px}
+.pc-body{margin-top:10px;border-top:1px dashed var(--rose-line);padding-top:9px}
+.pc-list{display:flex;flex-direction:column;gap:0;min-width:0}
+.pc-row{display:flex;align-items:baseline;gap:7px;width:100%;border:0;background:transparent;font:inherit;padding:7px 2px;border-bottom:1px solid var(--line2);text-align:left;cursor:pointer;min-width:0}
+.pc-row:last-child{border-bottom:0}
+.pc-d{flex:0 0 auto;font-family:var(--mono);font-size:10.5px;color:var(--muted);font-weight:700}
+.pc-n{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-m{flex:0 1 auto;max-width:38%;font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc-a{flex:0 0 auto;font-family:var(--mono);font-size:12.5px;font-weight:700;color:var(--rose-2)}
+.pc-empty{margin:2px 2px 0;font-size:11px;color:var(--muted)}
+.pc-months{margin-top:10px}
+.pc-mh{font-size:10.5px;font-weight:800;color:var(--muted);margin:0 2px 4px}
+.pc-mr{display:flex;align-items:baseline;gap:8px;font-size:11.5px;padding:5px 2px;border-bottom:1px solid var(--line2);color:var(--ink2)}
+.pc-mr:last-child{border-bottom:0}
+.pc-mr span:first-child{flex:1 1 auto;font-family:var(--mono);font-weight:700;color:var(--muted)}
+.pc-mr .num{font-weight:700}
+.pc-mn{flex:0 0 auto;font-size:10px;color:var(--muted);width:34px;text-align:right}
 </style>
 </head>
 <body>
@@ -712,6 +745,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
         <h3>수입 구성</h3>
       </div>
       <div class="card" id="income-bars"></div>
+      <div id="point-card"></div>
       <div class="view-head sub">
         <h3>내역</h3>
         <button class="btn small" id="add-side" type="button">+ 내역 추가</button>
@@ -804,6 +838,16 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
           <label class="f"><span class="fl">날짜</span><input id="s-date" type="date"></label>
         </div>
         <label class="f"><span class="fl">메모</span><input id="s-memo" type="text" placeholder="선택" autocomplete="off"></label>
+      </div>
+
+      <div class="fg" data-for="point">
+        <label class="f"><span class="fl">사용처 / 내용</span><input id="p-title" type="text" placeholder="예) 올리브영 포인트 · 스타벅스 쿠폰" autocomplete="off"></label>
+        <div class="row2">
+          <label class="f"><span class="fl">금액</span><input id="p-amount" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+          <label class="f"><span class="fl">사용일</span><input id="p-date" type="date"></label>
+        </div>
+        <label class="f"><span class="fl">메모</span><input id="p-memo" type="text" placeholder="선택" autocomplete="off"></label>
+        <p class="recur-note">포인트·쿠폰으로 낸 금액은 수입·지출 합계에 들어가지 않아요. 얼마나 썼는지만 모아 봐요.</p>
       </div>
 
       <div class="fg" data-for="review">
@@ -925,7 +969,8 @@ var TAGS_KEY='custom_tags_v1';
 var TYPES=[
   {k:'review',label:'리뷰 선결제',short:'리뷰'},
   {k:'expense',label:'생활비',short:'생활비'},
-  {k:'side',label:'수입',short:'수입'}
+  {k:'side',label:'수입',short:'수입'},
+  {k:'point',label:'🎟️ 포인트,쿠폰',short:'포인트,쿠폰'}
 ];
 function typeLabel(k){for(var i=0;i<TYPES.length;i++)if(TYPES[i].k===k)return TYPES[i].label;return k;}
 function typeShort(k){for(var i=0;i<TYPES.length;i++)if(TYPES[i].k===k)return TYPES[i].short;return k;}
@@ -1166,7 +1211,7 @@ function tagDefaults(kind){
     INCOME_CATS_DEFAULT.forEach(function(v){iset[v]=1;});
     /* 이미 기록된 수입 항목 문자열도 목록에 넣어 수정할 때 유실되지 않게 */
     entries.forEach(function(e){
-      if(e.type==='expense')return;
+      if(e.type==='expense'||e.type==='point')return;
       var c=String(e.cat==null?'':e.cat).trim();
       if(c)iset[c]=1;
     });
@@ -1238,7 +1283,7 @@ function afterTagChange(){
 /* ---------- model ---------- */
 var reviews=[], entries=[], outs=[];
 var justStamped={};
-var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',month:curMonth(),incomeOpen:{}};
+var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',month:curMonth(),incomeOpen:{},pointOpen:false};
 
 /* 계정은 여러 개를 고를 수 있다. 예전 기록은 account:"계정 이름" 문자열로도 읽힌다. */
 function accountArray(v){
@@ -1310,7 +1355,7 @@ function normRev(r){
 }
 function normEntry(e){
   e=e||{};
-  var type=(e.type==='expense'||e.type==='salary'||e.type==='side')?e.type:'side';
+  var type=(e.type==='expense'||e.type==='salary'||e.type==='side'||e.type==='point')?e.type:'side';
   var date=e.date||'';
   if(!date&&e.month)date=String(e.month)+'-01';
   var cat=e.cat||'';
@@ -1436,6 +1481,7 @@ function monthIncome(M){
   var byCat={},other=0,expense=0;
   entries.filter(function(e){return String(e.date).slice(0,7)===M;}).forEach(function(e){
     var v=Number(e.amount)||0;
+    if(e.type==='point')return;
     if(e.type==='expense'){expense+=v;return;}
     /* 수입(기자단·월급·당근·생활비 외 모든 항목)은 분류별로 모은다 */
     var cat=e.cat||'기타';
@@ -1466,7 +1512,7 @@ function incomeCatItems(M,cat){
     });
   }
   entries.forEach(function(e){
-    if(e.type==='expense')return;
+    if(e.type==='expense'||e.type==='point')return;
     if((e.cat||'기타')!==cat)return;
     if(String(e.date).slice(0,7)!==M)return;
     out.push({kind:'ent',id:e.id,date:e.date||'',
@@ -1542,6 +1588,7 @@ function dayStats(iso){
   entries.forEach(function(e){
     if(e.date!==iso)return;
     var v=Number(e.amount)||0;
+    if(e.type==='point')return;      /* 포인트·쿠폰은 수입·지출 어느 칸에도 잡지 않는다 */
     if(e.type==='expense')st.pure+=v;
     else if(e.type==='salary')st.salary+=v;
     else st.side+=v;
@@ -1558,6 +1605,7 @@ function monthStats(M){
   entries.forEach(function(e){
     if(String(e.date).slice(0,7)!==M)return;
     var v=Number(e.amount)||0;
+    if(e.type==='point')return;      /* 포인트·쿠폰은 수입·지출 어느 칸에도 잡지 않는다 */
     if(e.type==='expense')st.pure+=v;
     else if(e.type==='salary')st.salary+=v;
     else st.side+=v;
@@ -1691,7 +1739,7 @@ function renderTypeRow(){
   var host=$('#flt-type');
   if(!host)return;
   host.innerHTML='<span class="f-label">유형</span>';
-  [{v:'all',l:'전체'},{v:'review',l:'리뷰'},{v:'expense',l:'생활비'},{v:'side',l:'수입'}].forEach(function(o){
+  [{v:'all',l:'전체'},{v:'review',l:'리뷰'},{v:'expense',l:'생활비'},{v:'side',l:'수입'},{v:'point',l:'🎟️ 포인트,쿠폰'}].forEach(function(o){
     var b=document.createElement('button');
     b.type='button';
     b.className='chip'+(S.type===o.v?' on':'');
@@ -1859,7 +1907,7 @@ function entryRowHTML(e){
   if(t==='side'&&e.cat)meta.push(e.cat);
   if(t==='expense'){var rl=recurLabel(e.recur);if(rl)meta.push('🔁 '+rl);}
   if(e.memo)meta.push(e.memo);
-  var sign=(t==='expense'?'−':'+');
+  var sign=(t==='point'?'':(t==='expense'?'−':'+'));
   var title=String(e.title||'').trim();
   var showBadge=(title!==label);
   var ph=photoNames(e.photos);
@@ -1904,11 +1952,13 @@ function renderLedger(){
 
   var sumRev=revs.reduce(function(a,r){return a+total(r);},0);
   var sumPure=ents.filter(function(e){return e.type==='expense';}).reduce(function(a,e){return a+e.amount;},0);
-  var sumInc=ents.filter(function(e){return e.type!=='expense';}).reduce(function(a,e){return a+e.amount;},0);
+  var sumInc=ents.filter(function(e){return e.type!=='expense'&&e.type!=='point';}).reduce(function(a,e){return a+e.amount;},0);
+  var sumPoint=ents.filter(function(e){return e.type==='point';}).reduce(function(a,e){return a+e.amount;},0);
   var bits=[rows.length+'건'];
   if(sumRev>0)bits.push('리뷰지출 '+compact(sumRev));
   if(sumPure>0)bits.push('순수지출 '+compact(sumPure));
   if(sumInc>0)bits.push('수입 '+compact(sumInc));
+  if(sumPoint>0)bits.push('포인트·쿠폰 '+compact(sumPoint));
   $('#ledger-count').textContent=bits.join(' · ');
 
   var host=$('#ledger-list');
@@ -2210,6 +2260,9 @@ function draftSnapshot(){
   }else if(formType==='side'){
     d.title=$('#s-title').value;d.amount=$('#s-amount').value;d.date=$('#s-date').value;
     d.memo=$('#s-memo').value;d.cat=sideCat||'';
+  }else if(formType==='point'){
+    d.title=$('#p-title').value;d.amount=$('#p-amount').value;d.date=$('#p-date').value;
+    d.memo=$('#p-memo').value;
   }else{
     d.title=$('#g-title').value;d.amount=$('#g-amount').value;d.date=$('#g-date').value;d.memo=$('#g-memo').value;
     d.recur={cycle:formRecur.cycle,day:formRecur.day,days:(formRecur.days||[]).slice()};
@@ -2289,6 +2342,11 @@ function applyDraft(){
     if(d.memo!=null)$('#s-memo').value=d.memo;
     if(d.cat)sideCat=d.cat;
     renderSideCats();
+  }else if(formType==='point'){
+    if(d.title!=null)$('#p-title').value=d.title;
+    if(d.amount!=null)$('#p-amount').value=moneyText(d.amount);
+    if(d.date)$('#p-date').value=d.date;
+    if(d.memo!=null)$('#p-memo').value=d.memo;
   }else{
     if(d.title!=null)$('#g-title').value=d.title;
     if(d.amount!=null)$('#g-amount').value=moneyText(d.amount);
@@ -2331,6 +2389,7 @@ $('#f-draft-note').addEventListener('click',function(e){
 /* ---------- add/edit sheet (리뷰·생활비·수입 한 폼) ---------- */
 var editId=null, editKey=null, editKind=null;
 var formType='review';
+var carrySuppress=false;   /* 시트를 열 때(값을 새로 채울 때)는 유형 이동을 하지 않는다 */
 var formRev={group:'',accounts:[],ship:'실배송'};
 
 function fillAccountChips(){
@@ -2399,9 +2458,53 @@ function renderTypeChips(){
     host.appendChild(b);
   });
 }
+/* 유형마다 같은 뜻의 칸 이름 — 유형을 바꿔도 방금 적은 값이 따라가게 */
+var FORM_FIELDS={
+  review:{title:'#f-name',amount:'#f-unit',qty:'#f-qty',date:'#f-date',memo:'#f-memo'},
+  expense:{title:'#g-title',amount:'#g-amount',date:'#g-date',memo:'#g-memo'},
+  side:{title:'#s-title',amount:'#s-amount',date:'#s-date',memo:'#s-memo'},
+  point:{title:'#p-title',amount:'#p-amount',date:'#p-date',memo:'#p-memo'}
+};
+/* 그 유형에서 지금 적혀 있는 '금액' — 리뷰는 단가×수량 */
+function formAmountOf(t){
+  var f=FORM_FIELDS[t];
+  if(!f)return 0;
+  if(t==='review'){
+    var u=moneyNum($('#f-unit').value);
+    var q=Number($('#f-qty').value)||1;
+    return q>1?u*q:u;
+  }
+  return moneyNum($(f.amount).value);
+}
+/* 적혀 있는 값만 옮긴다(빈 칸은 상대 칸을 건드리지 않는다) */
+function carryFields(from,to){
+  var A=FORM_FIELDS[from],B=FORM_FIELDS[to];
+  if(!A||!B||from===to)return;
+  var title=String($(A.title).value||'');
+  if(title.trim())$(B.title).value=title;          /* 상품명 ↔ 항목명 ↔ 사용처/내용 */
+  var amt=formAmountOf(from);
+  if(amt>0){
+    if(to==='review'){
+      /* 금액 전체를 단가로 옮기고 수량은 1로 — 합계가 그대로 유지된다 */
+      $('#f-unit').value=moneyText(amt);
+      $('#f-qty').value=1;
+    }else{
+      $(B.amount).value=moneyText(amt);
+    }
+  }
+  var date=String($(A.date).value||'');
+  if(date)$(B.date).value=date;                    /* 구매일 ↔ 날짜 */
+  var memo=String($(A.memo).value||'');
+  if(memo.trim())$(B.memo).value=memo;
+  if(to==='review'){
+    if(!deadlineTouched)$('#f-deadline').value=addDaysISO($('#f-date').value||todayISO(),DUE_DAYS);
+    updateCalc();
+  }
+}
 function setFormType(k){
   /* 수정 중에 유형을 바꾸면 다른 종류로 새로 넣는 것과 같다(원래 항목은 건드리지 않음) */
   if(editKind&&k!==editKind){editId=null;editKey=null;editKind=k;}
+  var prevType=formType;
   formType=k;
   $$('#rev-form .fg').forEach(function(g){
     g.hidden=g.getAttribute('data-for').split(' ').indexOf(k)<0;
@@ -2409,12 +2512,15 @@ function setFormType(k){
   renderTypeChips();
   if(k==='side')renderSideCats();
   renderFormChips();
+  if(!carrySuppress&&prevType&&prevType!==k)carryFields(prevType,k);
   if(k==='review'){
     if(!$('#f-date').value)$('#f-date').value=todayISO();
     if(!$('#f-deadline').value)$('#f-deadline').value=addDaysISO($('#f-date').value||todayISO(),DUE_DAYS);
     updateCalc();
   }else if(k==='side'){
     if(!$('#s-date').value)$('#s-date').value=todayISO();
+  }else if(k==='point'){
+    if(!$('#p-date').value)$('#p-date').value=todayISO();
   }else{
     if(!$('#g-date').value)$('#g-date').value=todayISO();
   }
@@ -2475,6 +2581,13 @@ function openSheet(mode,item){
     $('#s-date').value=e&&e.date?e.date:todayISO();
     $('#s-memo').value=e?e.memo:'';
     renderSideCats();
+  }else if(t==='point'){
+    var pn=item?normEntry(item):null;
+    if(pn){editId=pn.id;editKey=entryKey(pn);}
+    $('#p-title').value=pn?pn.title:'';
+    $('#p-amount').value=pn&&pn.amount?moneyText(pn.amount):'';
+    $('#p-date').value=pn&&pn.date?pn.date:todayISO();
+    $('#p-memo').value=pn?pn.memo:'';
   }else{
     var en=item?normEntry(item):null;
     if(en){editId=en.id;editKey=entryKey(en);}
@@ -2487,7 +2600,9 @@ function openSheet(mode,item){
     formRecur=recurNormalize(en.recur)||{cycle:'none',day:Math.min(31,Math.max(1,Number(dp[2])||1)),days:[]};
   }
 
+  carrySuppress=true;
   setFormType(t);
+  carrySuppress=false;
   renderFormChips();
   if(t==='side')renderSideCats();
   renderFormPhotos();
@@ -2599,14 +2714,21 @@ function submitEntry(){
     date=$('#s-date').value||todayISO();
     memo=$('#s-memo').value.trim();
     cat=sideCat||'기타';
+  }else if(t==='point'){
+    title=$('#p-title').value.trim();
+    amount=moneyNum($('#p-amount').value);
+    date=$('#p-date').value||todayISO();
+    memo=$('#p-memo').value.trim();
   }else{
     title=$('#g-title').value.trim();
     amount=moneyNum($('#g-amount').value);
     date=$('#g-date').value||todayISO();
     memo=$('#g-memo').value.trim();
   }
-  if(!title){$('#f-err').textContent='항목 이름을 적어 주세요.';$((t==='side')?'#s-title':'#g-title').focus();return;}
-  if(amount<=0){$('#f-err').textContent='금액을 0원보다 크게 적어 주세요.';$((t==='side')?'#s-amount':'#g-amount').focus();return;}
+  var titleSel=(t==='side'?'#s-title':(t==='point'?'#p-title':'#g-title'));
+  var amountSel=(t==='side'?'#s-amount':(t==='point'?'#p-amount':'#g-amount'));
+  if(!title){$('#f-err').textContent='항목 이름을 적어 주세요.';$(titleSel).focus();return;}
+  if(amount<=0){$('#f-err').textContent='금액을 0원보다 크게 적어 주세요.';$(amountSel).focus();return;}
   /* 지출에 반복 규칙을 달면 그 날짜로 한 번은 이미 기록된 것으로 본다(같은 날 두 번 안 뜨게) */
   var recur=null,recurDone='';
   if(t==='expense'){
@@ -2699,8 +2821,9 @@ function renderIncome(){
     '</div>';
   }).join('')+(bars.length?'<p class="bar-tip">항목을 누르면 그 달로 잡힌 내역이 펼쳐져요. 내역을 누르면 바로 수정할 수 있어요.</p>':'');
   $$('.bar-row.open',$('#income-bars')).forEach(function(r){setBarOpen(r,true,false);});
+  renderPointCard(M);
 
-  var list=entries.filter(function(e){return String(e.date).slice(0,7)===M;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amount-a.amount;});
+  var list=entries.filter(function(e){return e.type!=='point'&&String(e.date).slice(0,7)===M;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amount-a.amount;});
   var host=$('#side-list');
   if(!list.length){
     host.innerHTML='<div class="empty"><b>'+monthLabel(M)+' 내역이 없어요</b>생활비·수입을 + 내역 추가로 기록해 보세요.</div>';
@@ -2708,6 +2831,68 @@ function renderIncome(){
     host.innerHTML=list.map(entryRowHTML).join('');
   }
 }
+/* ---------- 🎟️ 포인트·쿠폰 사용 (수입·지출 합계와 따로) ---------- */
+var POINT_LABEL='포인트,쿠폰';
+function pointEntries(){return entries.filter(function(e){return e.type==='point';});}
+function pointSum(list){return list.reduce(function(a,e){return a+(Number(e.amount)||0);},0);}
+function pointItemsHTML(list){
+  if(!list.length)return '<p class="pc-empty">이 달엔 포인트·쿠폰 기록이 없어요.</p>';
+  return '<div class="pc-list">'+list.slice().sort(function(a,b){
+    return String(b.date).localeCompare(String(a.date))||b.amount-a.amount;
+  }).map(function(e){
+    return '<button type="button" class="pc-row" data-pc-edit="'+esc(e.id)+'">'+
+      '<span class="pc-d">'+esc(shortDate(e.date)||'—')+'</span>'+
+      '<span class="pc-n">'+esc(String(e.title||'').trim()||POINT_LABEL)+'</span>'+
+      (e.memo?'<span class="pc-m">'+esc(e.memo)+'</span>':'')+
+      '<span class="pc-a num">'+fmt(e.amount)+'원</span>'+
+    '</button>';
+  }).join('')+'</div>';
+}
+function pointMonthsHTML(){
+  var byM={},order=[];
+  pointEntries().forEach(function(e){
+    var m=String(e.date||'').slice(0,7);
+    if(!m)return;
+    if(!byM[m]){byM[m]={n:0,v:0};order.push(m);}
+    byM[m].n++;byM[m].v+=(Number(e.amount)||0);
+  });
+  if(!order.length)return '';
+  order.sort().reverse();
+  return '<div class="pc-months"><div class="pc-mh">월별 사용</div>'+order.map(function(m){
+    return '<div class="pc-mr"><span>'+m.replace('-','.')+'</span><span class="num">'+fmt(byM[m].v)+'원</span><span class="pc-mn">'+byM[m].n+'건</span></div>';
+  }).join('')+'</div>';
+}
+function renderPointCard(M){
+  var host=$('#point-card');
+  if(!host)return;
+  M=M||S.month||curMonth();
+  var all=pointEntries();
+  var month=all.filter(function(e){return String(e.date).slice(0,7)===M;});
+  var open=!!S.pointOpen;
+  var h='<div class="pc">'+
+    '<button class="pc-head" type="button" data-pc-toggle="1" aria-expanded="'+(open?'true':'false')+'">'+
+      '<span class="pc-t">🎟️ 포인트·쿠폰 사용</span>'+
+      '<span class="pc-chev">'+(open?'▾':'▸')+'</span>'+
+    '</button>'+
+    '<p class="pc-note">수입·지출 합계엔 안 들어가요. 얼마나 썼는지만 모아 봐요.</p>'+
+    '<div class="pc-nums">'+
+      '<div class="pc-cell"><span class="pc-l">'+Number(M.slice(5,7))+'월</span><span class="pc-v num">'+won(pointSum(month))+'</span><span class="pc-s">'+month.length+'건</span></div>'+
+      '<div class="pc-cell all"><span class="pc-l">전체 누적</span><span class="pc-v num">'+won(pointSum(all))+'</span><span class="pc-s">'+all.length+'건</span></div>'+
+    '</div>'+
+    '<button class="btn small ghost pc-add" type="button" data-pc-add="1">＋ 포인트·쿠폰 기록</button>'+
+    (open?'<div class="pc-body">'+pointItemsHTML(month)+pointMonthsHTML()+'</div>':'')+
+  '</div>';
+  host.innerHTML=h;
+}
+$('#point-card').addEventListener('click',function(e){
+  if(e.target.closest('[data-pc-toggle]')){S.pointOpen=!S.pointOpen;renderPointCard(S.month);return;}
+  if(e.target.closest('[data-pc-add]')){openSheet('point',null);return;}
+  var row=e.target.closest('[data-pc-edit]');
+  if(!row)return;
+  var en=entries.filter(function(x){return x.id===row.getAttribute('data-pc-edit');})[0];
+  if(en)openSheet('point',en);
+});
+
 $('#income-bars').addEventListener('click',function(e){
   var pick=e.target.closest('[data-bd-kind]');
   if(pick){
@@ -3244,9 +3429,9 @@ function renderCalendar(){
 }
 function dayRowHTML(e){
   var t=e.type;
-  var sign=(t==='expense'?'−':'+');
-  var cls=(t==='expense'?'expense':'income');
-  var badge=(t==='expense'?'생활비':(e.cat||'수입'));
+  var sign=(t==='point'?'':(t==='expense'?'−':'+'));
+  var cls=(t==='expense'?'expense':(t==='point'?'point':'income'));
+  var badge=(t==='expense'?'생활비':(t==='point'?'포인트,쿠폰':(e.cat||'수입')));
   var meta=[];
   if(e.memo)meta.push(e.memo);
   var ph=photoNames(e.photos);
@@ -3298,7 +3483,9 @@ function renderCalendarDay(){
   var net=(ds.payback+income)-(ds.pure+ds.reviewSpend);
   var rows=[];
   entries.filter(function(e){return e.date===iso&&e.type==='expense';}).forEach(function(e){rows.push(dayRowHTML(e));});
-  entries.filter(function(e){return e.date===iso&&e.type!=='expense';}).forEach(function(e){rows.push(dayRowHTML(e));});
+  entries.filter(function(e){return e.date===iso&&(e.type==='side'||e.type==='salary');}).forEach(function(e){rows.push(dayRowHTML(e));});
+  /* 포인트·쿠폰은 그날 내역에만 보여 주고 수입·지출 칸에는 넣지 않는다 */
+  entries.filter(function(e){return e.date===iso&&e.type==='point';}).forEach(function(e){rows.push(dayRowHTML(e));});
   reviews.filter(function(r){return r.date===iso;}).forEach(function(r){rows.push(dayRowRev(r,'buy'));});
   reviews.filter(function(r){return paidAmount(r)>0&&effectivePaidDate(r)===iso;}).forEach(function(r){rows.push(dayRowRev(r,'pay'));});
   reviews.filter(function(r){return paidAmount(r)>0&&effectivePaidDate(r)===iso&&(Number(r.extraFee)||0)>0;}).forEach(function(r){rows.push(dayRowRev(r,'inc'));});

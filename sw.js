@@ -4,7 +4,7 @@
  * (예전에는 캐시를 먼저 봐서, Netlify 에 새 파일을 올려도 홈 화면 앱이 옛 화면에
  *  갇히는 일이 있었다. 아래 CACHE 이름의 v 숫자도 함께 올린다.)
  */
-var CACHE = 'review-ledger-pwa-v7';
+var CACHE = 'review-ledger-pwa-v8';
 var ASSETS = [
   './',
   './index.html',
