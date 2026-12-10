@@ -146,6 +146,9 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .chip.on{background:var(--rose);color:var(--on-rose);border-color:var(--rose)}
 .listbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 8px}
 .listbar .cnt{font-size:11.5px;color:var(--muted);font-weight:700}
+/* 장부 날짜 필터(연도·월) — 칩 줄 안에 들어가는 작은 셀렉트 */
+.chiprow select.dsel{flex:0 0 auto;width:auto;max-width:none;padding:5px 7px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:-.02em;background:var(--paper2);border-color:var(--line);color:var(--ink2)}
+.chiprow select.dsel.on{background:var(--rose);border-color:var(--rose);color:var(--on-rose)}
 
 /* review card */
 .rev{position:relative;overflow:hidden;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 13px 11px;margin-bottom:8px;box-shadow:var(--shadow)}
@@ -747,6 +750,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
       <div class="save-badge" id="save-badge" data-state="idle">✓ 자동 저장 켜짐 · 바꾸면 바로 저장돼요</div>
       <div class="filters">
         <div class="chiprow" id="flt-type"><span class="f-label">유형</span></div>
+        <div class="chiprow" id="flt-date"><span class="f-label">날짜</span></div>
         <div class="chiprow" id="flt-status"><span class="f-label">상태</span></div>
         <div class="chiprow" id="flt-group"><span class="f-label">단톡</span></div>
         <div class="chiprow" id="flt-account"><span class="f-label">계정</span></div>
@@ -756,6 +760,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
         <span class="cnt" id="ledger-count"></span>
         <select id="sort" aria-label="정렬">
           <option value="new">최신 날짜순</option>
+          <option value="recent">최근기록건</option>
           <option value="old">오래된순</option>
           <option value="high">금액 높은순</option>
           <option value="low">금액 낮은순</option>
@@ -1358,7 +1363,7 @@ function afterTagChange(){
 /* ---------- model ---------- */
 var reviews=[], entries=[], outs=[];
 var justStamped={};
-var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
+var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
 
 /* 계정은 여러 개를 고를 수 있다. 예전 기록은 account:"계정 이름" 문자열로도 읽힌다. */
 function accountArray(v){
@@ -1429,6 +1434,8 @@ function normRev(r){
     cat:String(r.cat==null?'':r.cat).trim(),
     /* 입금자명 — 선택 입력. 은행 입금내역의 이름과 맞춰 보려고 남긴다 */
     depositor:String(r.depositor==null?'':r.depositor).trim().slice(0,40),
+    /* 기록한 시각(ms) — 정렬 '최근기록건'이 쓴다. 예전 기록은 0으로 남는다 */
+    createdAt:Number(r.createdAt)||0,
     photos:photoNames(r.photos)
   };
 }
@@ -1453,6 +1460,8 @@ function normEntry(e){
     /* 예정·고정 지출 반복 규칙과 '오늘 기록함' 표시 — 없는 기록은 비워 둔다 */
     recur:recurNormalize(e.recur),
     recurDone:String(e.recurDone||'').slice(0,10),
+    /* 기록한 시각(ms) — 정렬 '최근기록건'이 쓴다 */
+    createdAt:Number(e.createdAt)||0,
     _k:e._k||''
   };
 }
@@ -1471,11 +1480,15 @@ function loadAll(){
   }).filter(Boolean);
   outs=lsAll('out_').map(readJSON).filter(Boolean).map(normOut);
 }
-function saveRev(r){store.set('rev_'+r.id,JSON.stringify(r));loadAll();}
+function saveRev(r){
+  /* 새로 만든 기록에만 시각을 찍는다(수정·입금 처리는 만들어 둔 시각을 그대로 둔다) */
+  if(!Number(r.createdAt))r.createdAt=Date.now();
+  store.set('rev_'+r.id,JSON.stringify(r));loadAll();
+}
 function entryKey(e){return e._k||('ent_'+e.id);}
 function saveEntry(e){
   var key=entryKey(e);
-  store.set(key,JSON.stringify({id:e.id,type:e.type,cat:e.cat||'',title:e.title||'',amount:Number(e.amount)||0,date:e.date||'',memo:e.memo||'',photos:photoNames(e.photos),recur:recurNormalize(e.recur),recurDone:String(e.recurDone||'').slice(0,10)}));
+  store.set(key,JSON.stringify({id:e.id,type:e.type,cat:e.cat||'',title:e.title||'',amount:Number(e.amount)||0,date:e.date||'',memo:e.memo||'',photos:photoNames(e.photos),recur:recurNormalize(e.recur),recurDone:String(e.recurDone||'').slice(0,10),createdAt:Number(e.createdAt)||Date.now()}));
   e._k=key;
   loadAll();
 }
@@ -1943,8 +1956,48 @@ function renderTypeRow(){
     host.appendChild(b);
   });
 }
+/* ---------- 장부 날짜 필터(연도·월) ---------- */
+/* 고른 연도·월에 걸리는 날짜인지 — 전체면 모두 통과. 날짜가 없는 기록은 걸러진다 */
+function dateFilterOn(){return S.fyear!=='전체'||S.fmonth!=='전체';}
+function dateFilterMatch(iso){
+  if(!dateFilterOn())return true;
+  var m=String(iso==null?'':iso).match(/^(\d{4})-(\d{1,2})/);
+  if(!m)return false;
+  if(S.fyear!=='전체'&&m[1]!==S.fyear)return false;
+  if(S.fmonth!=='전체'&&pad2(+m[2])!==S.fmonth)return false;
+  return true;
+}
+/* 장부에 들어 있는 연도(내림차순) — 연도 셀렉트 항목 */
+function dataYears(){
+  var set={};
+  function add(d){var m=String(d==null?'':d).match(/^(\d{4})-/);if(m)set[m[1]]=1;}
+  reviews.forEach(function(r){add(r.date);});
+  entries.forEach(function(e){add(e.date);});
+  return Object.keys(set).sort().reverse();
+}
+function dateSelectHTML(id,label,opts,cur){
+  var body=opts.map(function(o){
+    return '<option value="'+esc(o[0])+'"'+(o[0]===cur?' selected':'')+'>'+esc(o[1])+'</option>';
+  }).join('');
+  return '<select class="dsel'+(cur!=='전체'?' on':'')+'" id="'+id+'" aria-label="'+esc(label)+'">'+body+'</select>';
+}
+function renderDateRow(){
+  var host=$('#flt-date');
+  if(!host)return;
+  var years=dataYears();
+  if(S.fyear!=='전체'&&years.indexOf(S.fyear)<0)S.fyear='전체';
+  var yopts=[['전체','전체 연도']];
+  years.forEach(function(y){yopts.push([y,y+'년']);});
+  var mopts=[['전체','전체 월']];
+  for(var i=1;i<=12;i++)mopts.push([pad2(i),i+'월']);
+  host.innerHTML='<span class="f-label">날짜</span>'+
+    dateSelectHTML('flt-year','연도별',yopts,S.fyear)+
+    dateSelectHTML('flt-month','월별',mopts,S.fmonth);
+}
+
 function renderFilters(){
   renderTypeRow();
+  renderDateRow();
   var rev=S.type==='all'||S.type==='review';
   ['#flt-status','#flt-group','#flt-account','#flt-ship'].forEach(function(sel){
     var h=$(sel);if(h)h.hidden=!rev;
@@ -2008,6 +2061,15 @@ function entryHit(e,q){
   return amountHit(q,[e.amount]);
 }
 
+/* '최근기록건' — 기록한 시각이 늦은 것부터. 시각이 없는 예전 기록끼리는 날짜·id 역순 */
+function recencyCmp(a,b){
+  var d=(Number(b&&b.createdAt)||0)-(Number(a&&a.createdAt)||0);
+  if(d)return d;
+  var x=String((b&&b.date)||'').localeCompare(String((a&&a.date)||''));
+  if(x)return x;
+  return String((b&&b.id)||'').localeCompare(String((a&&a.id)||''));
+}
+
 function isSoon(r){return r.status!=='paid'&&r.deadline&&dday(r.deadline)>=0&&dday(r.deadline)<=3;}
 function visibleReviews(){
   var q=qInfo(S.q);
@@ -2026,11 +2088,13 @@ function visibleReviews(){
       else if(accs.indexOf(S.account)<0)return false;
     }
     if(S.ship!=='전체'&&r.ship!==S.ship)return false;
+    if(!dateFilterMatch(r.date))return false;
     if(q.raw&&!reviewHit(r,q))return false;
     return true;
   });
   var sorts={
     'new':function(a,b){return b.date.localeCompare(a.date)||String(a.id).localeCompare(String(b.id));},
+    'recent':function(a,b){return recencyCmp(a,b);},
     'old':function(a,b){return a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id));},
     'high':function(a,b){return total(b)-total(a);},
     'low':function(a,b){return total(a)-total(b);},
@@ -2124,22 +2188,25 @@ function visibleEntries(){
   var q=qInfo(S.q);
   return entries.filter(function(e){
     if(S.type!=='all'&&e.type!==S.type)return false;
+    if(!dateFilterMatch(e.date))return false;
     if(q.raw&&!entryHit(e,q))return false;
     return true;
   });
 }
 function renderLedger(){
+  renderDateRow();
   var revs=visibleReviews();
   var ents=visibleEntries();
   var rows=[];
   revs.forEach(function(r){
-    rows.push({date:r.date,amt:total(r),kind:'review',due:(r.status!=='paid'&&r.deadline)?dday(r.deadline):99999,html:revCardHTML(r)});
+    rows.push({date:r.date,amt:total(r),kind:'review',createdAt:Number(r.createdAt)||0,id:r.id,due:(r.status!=='paid'&&r.deadline)?dday(r.deadline):99999,html:revCardHTML(r)});
   });
   ents.forEach(function(e){
-    rows.push({date:e.date,amt:e.amount,kind:e.type,due:99999,html:entryRowHTML(e)});
+    rows.push({date:e.date,amt:e.amount,kind:e.type,createdAt:Number(e.createdAt)||0,id:e.id,due:99999,html:entryRowHTML(e)});
   });
   var cmp={
     'new':function(a,b){return String(b.date).localeCompare(String(a.date));},
+    'recent':function(a,b){return recencyCmp(a,b);},
     'old':function(a,b){return String(a.date).localeCompare(String(b.date));},
     'high':function(a,b){return b.amt-a.amt;},
     'low':function(a,b){return a.amt-b.amt;},
@@ -2212,6 +2279,12 @@ $('#ledger-list').addEventListener('click',function(e){
 
 $('#q').addEventListener('input',function(e){S.q=e.target.value;renderLedger();});
 $('#sort').addEventListener('change',function(e){S.sort=e.target.value;renderLedger();});
+$('#flt-date').addEventListener('change',function(e){
+  var t=e.target;
+  if(!t||!t.id)return;
+  if(t.id==='flt-year'){S.fyear=t.value||'전체';renderFilters();renderLedger();}
+  else if(t.id==='flt-month'){S.fmonth=t.value||'전체';renderDateRow();renderLedger();}
+});
 
 /* 입금 상태 바꾸기: 체크하면 입금일을 오늘로(비어 있을 때만), 미입금으로 돌리면 입금일을 지운다 */
 function setPaid(id,on){
@@ -2950,6 +3023,7 @@ function submitReview(){
     memo:$('#f-memo').value.trim(),
     depositor:$('#f-depositor').value.trim(),
     photos:formPhotos.slice(),
+    createdAt:(prev&&Number(prev.createdAt))||0,
     status:paidChk?'paid':'unpaid',
     /* 계정별 부분입금 기록은 수정으로 지워지지 않게 그대로 살린다 */
     paid_accounts:paidChk?(formRev.accounts||[]).slice():(prev?paidAccountList(prev):[]),
@@ -2998,7 +3072,8 @@ function submitEntry(){
       recurDone=(prevE&&prevE.recur?String(prevE.recurDone||''):'')||date;
     }
   }
-  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,_k:editKey||''});
+  var prevEnt=editId?entries.filter(function(x){return x.id===editId;})[0]:null;
+  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,createdAt:(prevEnt&&Number(prevEnt.createdAt))||0,_k:editKey||''});
   var wasEdit=!!editKey;
   if(S.tab==='income')S.month=String(date).slice(0,7);
   commitPhotos();
@@ -5211,7 +5286,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v10</b> · 2026-12-10 — 세부 카테고리·색깔 구성 막대와 자동 업데이트가 들어갔어요.</p>';
+    '<p class="bk-note">앱 버전 <b>v11</b> · 2026-12-10 — 날짜(연도·월) 필터·정렬 ‘최근기록건’과 자동 업데이트가 들어갔어요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
