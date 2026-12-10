@@ -593,6 +593,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .bulk-list{display:flex;flex-direction:column;gap:7px;min-width:0}
 .bulk-row{border:1px solid var(--line);background:var(--paper);border-radius:11px;padding:8px 9px;min-width:0}
 .bulk-row.off{opacity:.5}
+/* 생활비 여러 줄 붙여넣기 — 줄마다 고르는 세부 카테고리 버튼(콤보박스 대신) */
+.bulk-cats{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.bulk-cats .chip{font-size:11.5px;font-weight:700;padding:5px 9px}
+.bulk-cats .chip.more{padding:5px 8px}
 .bulk-top{display:flex;align-items:center;gap:6px;min-width:0}
 .bulk-top input[type=checkbox]{width:16px;height:16px;flex:0 0 auto;accent-color:var(--rose)}
 .bulk-name{flex:1;min-width:0;border:1px solid var(--line2);background:var(--paper2);color:var(--ink);border-radius:8px;padding:6px 8px;font:inherit;font-size:12.5px;font-weight:700;outline:none}
@@ -1306,6 +1310,62 @@ function tagDefaults(kind){
   });
   return Object.keys(set);
 }
+/* ---------- 최근 선택 항목 앞배치(MRU) ----------
+   저장할 때 고른 단톡방·계정·배송·카테고리·수입 항목을 recent_tags_v1 에 그룹별로
+   최근 순서대로 적어 두고, 입력·수정 창을 그릴 때 그 순서대로 칩을 앞에 놓는다.
+   (칩을 누르는 순간에는 순서를 바꾸지 않는다 — 손끝이 미끄러져 다른 걸 누르지 않게) */
+var RECENT_KEY='recent_tags_v1';
+function recentData(){
+  var d=readJSON(RECENT_KEY);
+  if(!d||typeof d!=='object'||Array.isArray(d))return {};
+  return d;
+}
+function recentNames(v){
+  var out=[];
+  (Array.isArray(v)?v:[v]).forEach(function(x){
+    var s=String(x==null?'':x).trim();
+    if(s&&out.indexOf(s)<0)out.push(s);
+  });
+  return out;
+}
+function recentList(kind){return recentNames(recentData()[kind]);}
+/* 방금 고른 항목을 맨 앞으로 — 이미 있던 항목은 자리만 올린다 */
+function recentTouch(kind,names){
+  var add=recentNames(names);
+  if(!add.length)return false;
+  var cur=recentList(kind);
+  var next=add.concat(cur.filter(function(v){return add.indexOf(v)<0;})).slice(0,40);
+  if(next.join('\u0001')===cur.join('\u0001'))return false;
+  var d=recentData();
+  d[kind]=next;
+  store.set(RECENT_KEY,JSON.stringify(d));
+  return true;
+}
+/* 최근에 고른 것부터, 아직 한 번도 안 고른 나머지는 원래 순서 그대로 */
+function recentSort(kind,list){
+  var arr=(Array.isArray(list)?list:[]).slice();
+  var rec=recentList(kind);
+  if(!rec.length)return arr;
+  var head=[],rest=[];
+  arr.forEach(function(v){(rec.indexOf(v)>=0?head:rest).push(v);});
+  head.sort(function(a,b){return rec.indexOf(a)-rec.indexOf(b);});
+  return head.concat(rest);
+}
+/* 저장한 리뷰 기록의 단톡방·계정·배송·리뷰 카테고리를 최근 목록에 반영 */
+function rememberRevTags(r){
+  if(!r)return;
+  recentTouch('group',r.group);
+  recentTouch('account',revAccounts(r));
+  recentTouch('reviewcat',r.cat);
+  recentTouch('ship',r.ship);
+}
+/* 생활비·수입 항목도 저장할 때 반영(포인트·쿠폰은 분류가 없다) */
+function rememberEntryTags(e){
+  if(!e||!e.cat)return;
+  if(e.type==='expense')recentTouch('expense',e.cat);
+  else if(e.type==='side')recentTouch('income',e.cat);
+}
+
 function tagList(kind){
   var d=tagData();
   if(d&&Array.isArray(d[kind])){
@@ -1353,6 +1413,8 @@ function afterTagChange(){
   renderFormChips();
   renderSideCats();
   renderManageSheet();
+  /* 항목 관리에서 생활비 카테고리를 추가·삭제하면 여러 줄 붙여넣기 줄의 칩도 다시 그린다 */
+  if(typeof bulkRender==='function'){['sheet','match','main'].forEach(function(w){bulkRender(w);});}
   renderLedger();
   renderSummary();
   renderIncome();
@@ -1483,11 +1545,13 @@ function loadAll(){
 function saveRev(r){
   /* 새로 만든 기록에만 시각을 찍는다(수정·입금 처리는 만들어 둔 시각을 그대로 둔다) */
   if(!Number(r.createdAt))r.createdAt=Date.now();
+  rememberRevTags(r);
   store.set('rev_'+r.id,JSON.stringify(r));loadAll();
 }
 function entryKey(e){return e._k||('ent_'+e.id);}
 function saveEntry(e){
   var key=entryKey(e);
+  rememberEntryTags(e);
   store.set(key,JSON.stringify({id:e.id,type:e.type,cat:e.cat||'',title:e.title||'',amount:Number(e.amount)||0,date:e.date||'',memo:e.memo||'',photos:photoNames(e.photos),recur:recurNormalize(e.recur),recurDone:String(e.recurDone||'').slice(0,10),createdAt:Number(e.createdAt)||Date.now()}));
   e._k=key;
   loadAll();
@@ -2722,7 +2786,7 @@ function fillAccountChips(){
   if(!host)return;
   if(!Array.isArray(formRev.accounts))formRev.accounts=[];
   host.innerHTML='';
-  var list=accountList().slice();
+  var list=recentSort('account',accountList().slice());
   formRev.accounts.forEach(function(a){if(list.indexOf(a)<0)list.push(a);});
   list.forEach(function(a){
     var on=formRev.accounts.indexOf(a)>=0;
@@ -2754,12 +2818,12 @@ function fillAccountChips(){
   }
 }
 function renderFormChips(){
-  fillChips($('#f-groups'),'',groupList(),formRev.group,function(v){
+  fillChips($('#f-groups'),'',recentSort('group',groupList()),formRev.group,function(v){
     formRev.group=(formRev.group===v?'':v);renderFormChips();
   });
   appendAddChip($('#f-groups'),'group','단톡방');
   fillAccountChips();
-  fillChips($('#f-ships'),'',shipList(),formRev.ship,function(v){
+  fillChips($('#f-ships'),'',recentSort('ship',shipList()),formRev.ship,function(v){
     formRev.ship=v;renderFormChips();
   });
   renderExpCats();
@@ -3246,7 +3310,7 @@ $('#income-hero').addEventListener('click',function(e){
 
 var sideCat='';
 function renderSideCats(){
-  var list=incomeCats().slice();
+  var list=recentSort('income',incomeCats().slice());
   /* 지금 고른(또는 수정 중인 기록의) 분류가 목록에 없어도 칩으로 보여 준다 */
   if(sideCat&&list.indexOf(sideCat)<0)list.push(sideCat);
   if(!sideCat)sideCat=list[0]||'기타';
@@ -3257,7 +3321,7 @@ function renderSideCats(){
 var formCat='';
 var formRevCat='';
 function catChips(sel,list,cur,onPick,kind,label){
-  var names=[UNC].concat(list.filter(function(v){return v!==UNC;}));
+  var names=recentSort(kind,[UNC].concat(list.filter(function(v){return v!==UNC;})));
   fillChips($(sel),'',names,cur||UNC,onPick);
   appendAddChip($(sel),kind,label);
 }
@@ -4874,7 +4938,7 @@ function parseBulkLine(raw){
       if(last&&groupList().indexOf(last)>=0){it.group=last;words.pop();rest=words.join(' ');}
     }
   }
-  it.name=rest.replace(/[,\s]+$/,'').replace(/^[,·\s]+/,'').replace(/\s{2,}/g,' ').trim();
+  it.name=rest.replace(/[,\s\/·]+$/,'').replace(/^[,·\s]+/,'').replace(/\s{2,}/g,' ').trim();
   if(!it.name&&!it.amount)return null;
   return it;
 }
@@ -4936,6 +5000,18 @@ function bulkRenderTypes(which){
     host.appendChild(b);
   });
 }
+/* 생활비 여러 줄 — 그 줄의 세부 카테고리를 버튼으로. 최근에 고른 카테고리가 맨 앞(MRU). */
+function bulkCatRowHTML(it,i){
+  var list=recentSort('expense',[UNC].concat(catList('expense').filter(function(v){return v!==UNC;})));
+  var cur=String(it.cat==null?'':it.cat);
+  var chips=list.map(function(v){
+    var val=(v===UNC?'':v);
+    return '<button type="button" class="chip'+(val===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(val)+'"'+
+      ' aria-pressed="'+(val===cur?'true':'false')+'">'+esc(v)+'</button>';
+  }).join('');
+  return '<div class="chiprow wrap bulk-cats">'+chips+
+    '<button type="button" class="chip more" data-addchip="expense" aria-label="생활비 카테고리 추가">＋</button></div>';
+}
 function bulkPreviewHTML(which){
   var st=BULK[which];
   var tn=bulkTypeName(st.type);
@@ -4953,9 +5029,9 @@ function bulkPreviewHTML(which){
         '<input type="number" class="num" inputmode="numeric" min="1" step="1" data-bi-f="qty" value="'+(it.qty||1)+'" title="수량">'+
         '<input type="date" data-bi-f="date" value="'+esc(it.date||todayISO())+'">'+
       '</div>'+
-      '<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      (st.type==='expense'?bulkCatRowHTML(it,i):'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
         '<select data-bi-f="group">'+groupSelectHTML(it.group)+'</select>'+
-      '</div>'+
+      '</div>')+
       '<div class="bulk-meta">'+tag+why+'</div>'+
     '</div>';
   }).join('');
@@ -4985,6 +5061,8 @@ function bulkParse(which){
   items.forEach(function(it){
     it.match=bulkMatchOf(it,st.type);
     it.inc=!(which==='match'&&it.match);
+    /* 생활비 줄은 그 줄이 고른 카테고리로 저장된다 — 처음에는 메인 폼에서 고른 카테고리에서 시작 */
+    it.cat=(st.type==='expense'&&which==='sheet')?(formCat||''):'';
   });
   st.items=items;
   bulkRender(which);
@@ -5010,7 +5088,7 @@ function bulkCommit(which){
         deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:it.memo||''
       }));
     }else{
-      saveEntry({id:genId('e'),type:'expense',cat:(which==='sheet'?(formCat||''):''),title:name,amount:amount,date:date,memo:it.memo||'',photos:[]});
+      saveEntry({id:genId('e'),type:'expense',cat:String(it.cat==null?'':it.cat),title:name,amount:amount,date:date,memo:it.memo||'',photos:[]});
     }
   });
   st.items=[];
@@ -5053,6 +5131,14 @@ function bulkBind(which){
   host.addEventListener('click',function(e){
     if(e.target.closest('[data-bulk-add]')){bulkCommit(which);return;}
     if(e.target.closest('[data-bulk-clear]')){BULK[which].items=[];bulkRender(which);return;}
+    var b=e.target.closest('[data-bcat]');
+    if(!b)return;
+    var row=b.closest('[data-bi]');
+    if(!row)return;
+    var item=BULK[which].items[Number(row.getAttribute('data-bi'))];
+    if(!item)return;
+    item.cat=b.getAttribute('data-bcatv')||'';
+    bulkRender(which);
   });
 }
 ['sheet','match','main'].forEach(function(which){
@@ -5092,7 +5178,7 @@ if(bulkBody)bulkBody.addEventListener('keydown',function(e){
 var BK_FORMAT='review-ledger-backup';
 var BK_VERSION=1;
 var BK_PREFIXES=['rev_','side_','ent_','out_'];
-var BK_SINGLES=['custom_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1'];
+var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1'];
 var localBackup={exists:false,saved_at:'',counts:{},photos:0};
 var backupTimer=null;
 var underBkRestore=false;      /* 복원 중에는 자동 백업을 이중으로 걸지 않는다 */
@@ -5286,7 +5372,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v11</b> · 2026-12-10 — 날짜(연도·월) 필터·정렬 ‘최근기록건’과 자동 업데이트가 들어갔어요.</p>';
+    '<p class="bk-note">앱 버전 <b>v12</b> · 2026-12-10 — 최근에 고른 항목 앞배치와 자동 업데이트가 들어갔어요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -5392,6 +5478,8 @@ window.addEventListener('storage',function(ev){
   if(!ev.key)return;
   if(ev.key===TAGS_KEY){
     renderFilters();renderFormChips();renderManageSheet();renderLedger();
+  }else if(ev.key===RECENT_KEY){
+    renderFormChips();renderSideCats();
   }else if(ev.key.indexOf('rev_')===0){
     loadAll();afterDataChange();
   }else if(ev.key.indexOf('side_')===0||ev.key.indexOf('ent_')===0){

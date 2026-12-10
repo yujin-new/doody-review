@@ -5,7 +5,7 @@
  *  갇히는 일이 있었다. 아래 CACHE 이름의 v 숫자도 함께 올린다.)
  * 이 파일(sw.js)은 절대 캐시하지 않는다 — 그래야 앱을 열 때마다 새 버전을 확인한다.
  */
-var CACHE = 'review-ledger-pwa-v11';
+var CACHE = 'review-ledger-pwa-v12';
 var ASSETS = [
   './',
   './index.html',
