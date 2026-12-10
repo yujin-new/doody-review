@@ -5,7 +5,7 @@
  *  갇히는 일이 있었다. 아래 CACHE 이름의 v 숫자도 함께 올린다.)
  * 이 파일(sw.js)은 절대 캐시하지 않는다 — 그래야 앱을 열 때마다 새 버전을 확인한다.
  */
-var CACHE = 'review-ledger-pwa-v12';
+var CACHE = 'review-ledger-pwa-v13';
 var ASSETS = [
   './',
   './index.html',
@@ -71,12 +71,12 @@ self.addEventListener('fetch', function (e) {
           return res;
         }
         /* 서버가 오류를 내면(404 등) 저장해 둔 화면으로 대신 연다 */
-        return caches.match('./index.html').then(function (hit) {
+        return caches.match('./index.html',{ignoreSearch:true}).then(function (hit) {
           return hit || res;
         });
       }).catch(function () {
-        return caches.match('./index.html').then(function (hit) {
-          return hit || caches.match('./');
+        return caches.match('./index.html',{ignoreSearch:true}).then(function (hit) {
+          return hit || caches.match('./',{ignoreSearch:true});
         });
       })
     );
@@ -93,7 +93,7 @@ self.addEventListener('fetch', function (e) {
         caches.open(CACHE).then(function (c) { c.put(req, copy); }).catch(function () {});
         return res;
       }).catch(function () {
-        return caches.match('./index.html');
+        return caches.match('./index.html',{ignoreSearch:true});
       });
     })
   );

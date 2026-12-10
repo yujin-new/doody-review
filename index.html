@@ -703,6 +703,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .pc-mr span:first-child{flex:1 1 auto;font-family:var(--mono);font-weight:700;color:var(--muted)}
 .pc-mr .num{font-weight:700}
 .pc-mn{flex:0 0 auto;font-size:10px;color:var(--muted);width:34px;text-align:right}
+/* v13 — 단축어·위젯 빠른 입력 완료 배너 */
+.qban{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));width:min(720px,calc(100% - 20px));transform:translateX(-50%) translateY(-140%);opacity:0;pointer-events:none;z-index:140;display:flex;align-items:center;gap:8px;background:var(--rose);color:var(--on-rose);border-radius:14px;padding:10px 11px 10px 14px;box-shadow:0 14px 30px rgba(122,32,62,.3);font-size:12.8px;font-weight:700;line-height:1.35;transition:transform .26s ease,opacity .2s ease}
+.qban.on{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+.qban-txt{flex:1 1 auto;min-width:0}
+.qban-txt b{font-family:var(--mono);font-weight:800;letter-spacing:-.02em}
+.qban-btn{flex:0 0 auto;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:11.5px;font-weight:800;border-radius:999px;padding:6px 11px;cursor:pointer}
+.qban-x{flex:0 0 auto;border:0;background:transparent;color:inherit;opacity:.8;font:inherit;font-size:14px;line-height:1;padding:4px 2px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -997,6 +1004,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
     </div>
   </div>
 </div>
+
+<div class="qban" id="quick-banner" role="status" aria-live="polite"></div>
 
 <div class="toast" id="toast" role="status"></div>
 
@@ -5372,7 +5381,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v12</b> · 2026-12-10 — 최근에 고른 항목 앞배치와 자동 업데이트가 들어갔어요.</p>';
+    '<p class="bk-note">앱 버전 <b>v13</b> · 2026-12-10 — 단축어·위젯에서 바로 적으면 자동으로 기록되고, 위쪽 배너에서 바로 고칠 수 있어요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -5415,6 +5424,211 @@ $('#backup-file').addEventListener('change',function(e){
   fr.readAsText(f);
 });
 
+
+/* ---------- v13: 단축어·위젯 빠른 입력(?qadd=… / ?add=…) ---------- */
+var QUICK_DONE=false;      /* 이번에 연 화면에서 한 번만 처리한다 */
+var quickLast=null;        /* 방금 저장한 기록 — 배너의 [수정]이 연다 */
+var quickTimer=null;
+
+function quickParamText(raw){
+  var s=String(raw==null?'':raw);
+  if(s.charAt(0)==='?'||s.charAt(0)==='#')s=s.slice(1);
+  return s;
+}
+function quickDecode(v){
+  var s=String(v==null?'':v).replace(/\+/g,' ');
+  try{s=decodeURIComponent(s);}catch(e){}
+  return s.trim();
+}
+function quickParseParams(raw){
+  var out={},s=quickParamText(raw);
+  if(!s)return out;
+  s.split('&').forEach(function(part){
+    if(!part)return;
+    var i=part.indexOf('=');
+    var k=quickDecode(i<0?part:part.slice(0,i)).toLowerCase();
+    var v=quickDecode(i<0?'':part.slice(i+1));
+    if(k&&!Object.prototype.hasOwnProperty.call(out,k))out[k]=v;
+  });
+  return out;
+}
+function quickLocationParams(){
+  var s='';
+  try{
+    if(typeof location!=='undefined'&&location){
+      if(typeof location.search==='string'&&location.search)s=location.search;
+      else if(typeof location.hash==='string'&&location.hash.indexOf('=')>=0)s=location.hash;
+    }
+  }catch(e){}
+  return quickParseParams(s);
+}
+/* 주소창에서 ?qadd=… / ?add=… 를 지운다 — 새로고침해도 같은 글이 또 들어가지 않게 */
+function quickStripUrl(){
+  try{
+    if(typeof history==='undefined'||!history||typeof history.replaceState!=='function')return false;
+    if(typeof location==='undefined'||!location)return false;
+    var path=location.pathname||'./';
+    var hash=location.hash||'';
+    history.replaceState(null,'',path+hash);
+    return true;
+  }catch(e){}
+  return false;
+}
+/* 글 안에 들어 있는 카테고리 이름 찾기 — 긴 이름부터. '주거·대출'은 '주거'만 적어도 찾는다 */
+function quickMatchCat(kind,text){
+  var t=String(text==null?'':text);
+  if(!t)return '';
+  var list=tagList(kind).slice();
+  list.sort(function(a,b){return String(b).length-String(a).length;});
+  var i,j,parts,p;
+  for(i=0;i<list.length;i++){
+    var name=String(list[i]==null?'':list[i]).trim();
+    if(!name||name===UNC)continue;
+    if(t.indexOf(name)>=0)return name;
+    parts=name.split(/[·\/]/);
+    for(j=0;j<parts.length;j++){
+      p=parts[j].trim();
+      if(p.length>=2&&t.indexOf(p)>=0)return name;
+    }
+  }
+  return '';
+}
+/* 이름에서 유형·카테고리 낱말을 덜어 낸다 */
+function quickNameOf(name,drop){
+  var s=String(name==null?'':name);
+  (drop||[]).forEach(function(w){if(w)s=s.split(String(w)).join(' ');});
+  return s.replace(/[,·\/\s]+$/,'').replace(/^[,·\s]+/,'').replace(/\s{2,}/g,' ').trim();
+}
+function quickBannerHide(){
+  if(quickTimer){clearTimeout(quickTimer);quickTimer=null;}
+  var b=$('#quick-banner');
+  if(!b)return;
+  b.className='qban';
+  b.innerHTML='';
+}
+function quickBannerShow(info){
+  var b=$('#quick-banner');
+  if(!b)return;
+  quickLast=info;
+  var label=(info.type==='review'?'리뷰 선결제':'생활비');
+  b.innerHTML='<span class="qban-txt">✅ \''+esc(info.title)+' · '+won(info.amount)+'\' ('+label+') 기록됐어요!</span>'+
+    '<button type="button" class="qban-btn" data-qb-edit="1">수정</button>'+
+    '<button type="button" class="qban-x" data-qb-close="1" aria-label="닫기">✕</button>';
+  b.className='qban on';
+  if(quickTimer)clearTimeout(quickTimer);
+  quickTimer=setTimeout(quickBannerHide,12000);
+}
+/* 배너의 [수정] — 방금 저장한 건의 수정 창을 바로 연다 */
+function quickEditLast(){
+  var info=quickLast;
+  if(!info)return;
+  quickBannerHide();
+  var hit=(info.type==='review')
+    ? reviews.filter(function(r){return r.id===info.id;})[0]
+    : entries.filter(function(e){return e.id===info.id;})[0];
+  if(!hit){toast('방금 기록한 건을 찾지 못했어요');return;}
+  openSheet(info.type,hit);
+}
+$('#quick-banner').addEventListener('click',function(e){
+  var t=e.target;
+  if(!t||!t.closest)return;
+  if(t.closest('[data-qb-close]')){quickBannerHide();return;}
+  if(t.closest('[data-qb-edit]'))quickEditLast();
+});
+/* 금액이 없는 글은 저장하지 않고 + 추가 창에 적어 둔다(이미 적힌 값·초안은 건드리지 않는다) */
+function quickSetField(sel,val){
+  var e=$(sel);
+  if(!e)return;
+  if(String(e.value||'').trim())return;
+  e.value=String(val==null?'':val);
+}
+function quickFillSheet(type,info){
+  if(type==='review'){
+    quickSetField('#f-name',info.title);
+    quickSetField('#f-date',info.date);
+    if(info.qty>1)quickSetField('#f-qty',String(info.qty));
+    if(info.amount>0)quickSetField('#f-unit',moneyText(info.amount));
+    if(info.cat){formRevCat=info.cat;renderRevCats();}
+    if(!deadlineTouched){
+      var d=$('#f-date')?String($('#f-date').value||''):'';
+      $('#f-deadline').value=d?addDaysISO(d,DUE_DAYS):'';
+    }
+    updateCalc();
+  }else{
+    quickSetField('#g-title',info.title);
+    quickSetField('#g-date',info.date);
+    if(info.amount>0)quickSetField('#g-amount',moneyText(info.amount));
+    if(info.cat){formCat=info.cat;renderExpCats();}
+  }
+}
+/* ?qadd=… — 한 줄을 읽어 바로 저장하고, 금액이 없으면 + 추가 창을 연다 */
+function quickAddText(text){
+  var raw=String(text==null?'':text).trim();
+  var cleared=quickStripUrl();
+  if(!raw)return {mode:'none',cleared:cleared};
+  var isReview=/리뷰|선결제/.test(raw);
+  var type=isReview?'review':'expense';
+  var cat=quickMatchCat(isReview?'reviewcat':'expense',raw);
+  var it=null;
+  try{it=parseBulkLine(raw);}catch(e){it=null;}
+  it=it||{name:raw,amount:0,qty:1,date:''};
+  var drop=isReview?['리뷰 선결제','리뷰선결제','리뷰','선결제']:[];
+  if(cat)drop.push(cat);
+  var title=quickNameOf(it.name,drop);   /* 카테고리 낱말만 있던 글이면 이름이 비고, + 추가 창에서 적는다 */
+  var amount=Number(it.amount)||0;
+  var qty=Math.max(1,Number(it.qty)||1);
+  var date=it.date||todayISO();
+  showTab('ledger');
+  /* 금액이나 이름이 없으면 저장하지 않고 + 추가 창을 열어 채워 준다 */
+  if(!(amount>0)||!title){
+    openSheet(type,null);
+    quickFillSheet(type,{title:title,date:date,qty:qty,cat:cat,amount:amount});
+    return {mode:'open',type:type,title:title,cat:cat,cleared:cleared};
+  }
+  var id='';
+  if(isReview){
+    var r=normRev({id:genId('r'),date:date,name:title,cat:cat,unit:amount,qty:qty,group:'',accounts:[],
+      ship:'실배송',extraFee:0,status:'unpaid',deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:''});
+    id=r.id;
+    saveRev(r);
+  }else{
+    id=genId('e');
+    saveEntry({id:id,type:'expense',cat:cat,title:title,amount:amount,date:date,memo:'',photos:[]});
+  }
+  afterDataChange();
+  quickBannerShow({id:id,type:type,title:title,amount:amount,cat:cat,date:date});
+  try{if(typeof window!=='undefined'&&window&&window.scrollTo)window.scrollTo(0,0);}catch(e){}
+  return {mode:'save',type:type,title:title,amount:amount,cat:cat,date:date,id:id,cleared:cleared};
+}
+/* ?add=1 / ?add=expense / ?add=review — 그 유형의 + 추가 창을 바로 연다 */
+function quickOpenAdd(v){
+  var t=String(v==null?'':v).toLowerCase();
+  var type=(t==='expense'||t==='side'||t==='review')?t:defaultType();
+  quickStripUrl();
+  showTab('ledger');
+  openSheet(type,null);
+  return {mode:'open',type:type};
+}
+function quickBoot(){
+  if(QUICK_DONE)return {mode:'none'};
+  QUICK_DONE=true;
+  var p=quickLocationParams(),out={mode:'none'};
+  try{
+    if(Object.prototype.hasOwnProperty.call(p,'qadd')){
+      out=quickAddText(p.qadd);
+    }else if(Object.prototype.hasOwnProperty.call(p,'add')){
+      out=quickOpenAdd(p.add);
+    }else if(Object.prototype.hasOwnProperty.call(p,'expense')){
+      out=quickOpenAdd('expense');
+    }else if(Object.prototype.hasOwnProperty.call(p,'review')){
+      out=quickOpenAdd('review');
+    }
+  }catch(e){
+    out={mode:'error',error:String(e&&e.message||e)};
+  }
+  return out;
+}
+
 /* ---------- boot ---------- */
 function renderToday(){
   try{
@@ -5445,6 +5659,9 @@ function bootApp(){
     if(pendLines().length&&ssGet(PEND_LATER)!=='1'){
       showTab('match');
     }
+
+    /* 단축어·위젯에서 연 주소(?qadd=… / ?add=…)면 바로 기록하거나 + 추가 창을 연다 */
+    quickBoot();
   }catch(err){
     if(window.console&&console.error)console.error(err);
     var b=$('#save-badge');
