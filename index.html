@@ -710,6 +710,19 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .qban-txt b{font-family:var(--mono);font-weight:800;letter-spacing:-.02em}
 .qban-btn{flex:0 0 auto;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:11.5px;font-weight:800;border-radius:999px;padding:6px 11px;cursor:pointer}
 .qban-x{flex:0 0 auto;border:0;background:transparent;color:inherit;opacity:.8;font:inherit;font-size:14px;line-height:1;padding:4px 2px;cursor:pointer}
+/* v14 — 결제수단(카드·현금·포인트·쿠폰) 태그 색은 v14 화면에 빠져 있어 v15에서 함께 넣는다 */
+.tag.pay{background:var(--blue-bg);color:var(--blue-2);border-color:var(--blue-line)}
+.tag.pay.cash{background:var(--amber-bg);color:var(--amber);border-color:transparent}
+.tag.pay.point{background:var(--slate-bg);color:var(--slate);border-color:transparent}
+.bulk-payline{display:flex;align-items:center;gap:5px;margin-top:7px;flex-wrap:wrap}
+.bulk-pay-t{font-size:10px;font-weight:700;color:var(--muted)}
+#qbulk-pay-row{margin-top:7px}
+#qbulk-pay-row .fl{font-size:10.5px}
+.cmp-card.pay-card{margin-top:-4px}
+/* v15 — 리뷰 줄의 추가리뷰비(+1 → 1,000원) */
+.bulk-exline{margin-top:6px}
+.bulk-exline input{width:104px;max-width:46%;border:1px solid var(--line2);background:var(--paper2);color:var(--ink);border-radius:8px;padding:5px 7px;font:inherit;font-size:12px;outline:none;text-align:right;font-family:var(--mono)}
+.bulk-exline input:focus{border-color:var(--ink2)}
 </style>
 </head>
 <body>
@@ -747,7 +760,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
           <button type="button" class="btn small solid" id="qbulk-parse">읽어서 확인</button>
           <button type="button" class="btn small ghost" id="qbulk-clear">지우기</button>
         </div>
-        <p class="qbulk-tip">한 줄에 한 건씩. 상품명·금액·수량(<b>3개</b>)·날짜(<b>12.07</b>)·단톡방을 같이 적으면 알아서 나눠요. 확인 화면에서 체크한 건만 장부에 들어가요.</p>
+        <p class="qbulk-tip">한 줄에 한 건씩. 상품명·금액·수량(<b>3개</b>)·날짜(<b>12.07</b>)·단톡방을 같이 적으면 알아서 나눠요. 확인 화면에서 체크한 건만 장부에 들어가요. 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
         <div id="qbulk-preview"></div>
       </div>
       <div class="search">
@@ -870,7 +883,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
           <div class="f"><span class="fl">등록할 유형</span><div class="chiprow" id="bulk-types"></div></div>
           <div class="f" id="bulk-pay-row"><span class="fl">결제수단 <em>생활비 · 비우면 줄에 적힌 대로</em></span><div class="chiprow" id="bulk-pays"></div></div>
           <textarea id="bulk-text" rows="5" placeholder="한 줄에 한 건씩 붙여넣으세요&#10;예) 귤 10,700 3개 ○○방&#10;12.07 캠핑그릴 43,880 ○○방&#10;장보기 | 23,000 | | 12.08"></textarea>
-          <p class="bulk-tip">상품명·금액·수량(3개)·날짜(12.07)·단톡방을 한 줄에 같이 적으면 알아서 나눠요.</p>
+          <p class="bulk-tip">상품명·금액·수량(3개)·날짜(12.07)·단톡방을 한 줄에 같이 적으면 알아서 나눠요. 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
           <div class="bulk-actions">
             <button type="button" class="btn small solid" id="bulk-parse">줄 나눠 보기</button>
             <button type="button" class="btn small ghost" id="bulk-clear">지우기</button>
@@ -924,7 +937,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
           <label class="f"><span class="fl">수량</span><input id="f-qty" class="num" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
         </div>
         <div class="calc"><span>상품 합계</span><b class="num" id="f-total">0원</b><span class="calc2" id="f-calc"></span></div>
-        <label class="f"><span class="fl">추가 리뷰비 <em>순수익에 들어가요</em></span><input id="f-extra" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+        <label class="f"><span class="fl">추가 리뷰비 <em>순수익에 들어가요 · 빠른 입력은 1000+1</em></span><input id="f-extra" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
         <div class="row2">
           <label class="f"><span class="fl">구매일</span><input id="f-date" type="date"></label>
           <label class="f"><span class="fl">리뷰 마감일 <em>구매일+4일 자동</em></span><input id="f-deadline" type="date"></label>
@@ -1141,6 +1154,14 @@ function bulkRenderPays(which){
 /* 그 줄에 실제로 저장될 결제수단 — 모달에서 고른 것이 있으면 그것, 없으면 줄에서 읽은 것 */
 function bulkPayOf(which,it){
   return normPay(((BULK[which]&&BULK[which].pay)||'')||((it&&it.pay)||''));
+}
+/* v15 — 리뷰 선결제 줄의 추가리뷰비(+1 → 1,000원) */
+function bulkExtraLineHTML(it){
+  var v=Number(it&&it.extra)||0;
+  return '<div class="bulk-payline bulk-exline"><span class="bulk-pay-t">추가리뷰비</span>'+
+    '<input type="text" class="num money" inputmode="numeric" data-bi-f="extra" value="'+(v?esc(moneyText(v)):'')+'" placeholder="0">'+
+    (v?'<span class="bulk-pay-t">'+(it.extraRaw?esc('+'+it.extraRaw+' → '):'')+esc(won(v))+'</span>':'')+
+    '</div>';
 }
 function bulkPayLineHTML(which,it){
   var p=bulkPayOf(which,it),auto=normPay(it&&it.pay);
@@ -5071,19 +5092,44 @@ function bulkDate(v){
   return '';
 }
 
+/* ---------- v15: 추가리뷰비 단축 표기(가방 1000+1 · 가방 1000+0.5) ---------- */
+/* '+' 뒤 숫자가 100 미만이면 1,000원 단위, 100 이상이면 원 단위 그대로 */
+function extraFromNum(v){
+  var s=String(v==null?'':v).replace(/[^\d.]/g,'');
+  var n=parseFloat(s);
+  if(!isFinite(n)||n<=0)return 0;
+  return n<100?Math.round(n*1000):Math.round(n);
+}
+/* '1000+1'의 '+'는 남기고, 띄어쓰기 대신 들어온 '+'('가방+1000')는 공백으로 되돌린다 */
+function extraNormalizeText(s){
+  var t=String(s==null?'':s);
+  if(t.indexOf('+')<0)return t;
+  t=t.replace(/(\d)\s*\+\s*(?=[\d.])/g,'$1\u0001');   /* 1000+1 → 살림 */
+  t=t.replace(/\+(?=[\d.])/g,' ');                      /* 가방+1000 → 띄어쓰기 */
+  return t.split('\u0001').join('+');
+}
+/* 줄에서 '1000+1'을 찾아 금액과 추가리뷰비로 나눈다(금액은 3자리 이상만 — '1+1 행사'는 건드리지 않는다) */
+var EXTRA_RE=/(\d{1,3}(?:,\d{3})+|\d{3,})\s*\+\s*(\d+(?:\.\d+)?)(?![\d.])/;
+function extraSplit(m){
+  var raw=String(m[2]==null?'':m[2]).replace(/,/g,'');
+  return {amount:numOf(m[1]),extra:extraFromNum(raw),raw:raw};
+}
+
 /* 한 줄에서 상품명·금액·수량·날짜·단톡방을 뽑아낸다 */
 function parseBulkLine(raw){
-  var s=String(raw==null?'':raw).trim();
+  var s=extraNormalizeText(String(raw==null?'':raw)).trim();   /* v15 — '1000+1' 표기 */
   if(!s)return null;
   s=s.replace(/^[-*•·\u2022\s]+/,'').replace(/^\d{1,2}[)\].]\s+/,'').trim();
   if(!s)return null;
-  var it={name:'',amount:0,qty:1,group:'',date:'',memo:'',inc:true,match:null,pay:'',raw:s};
+  var it={name:'',amount:0,qty:1,group:'',date:'',memo:'',inc:true,match:null,pay:'',extra:0,extraRaw:'',raw:s};
   if(/[|｜\t]/.test(s)){
     var p=s.split(/\s*[|｜\t]\s*/).map(function(v){return String(v==null?'':v).trim();});
     var _pn=payFromText(p[0]||'');
     it.name=_pn.text;
     if(_pn.pay)it.pay=_pn.pay;
-    it.amount=numOf(p[1]);
+    var _pm=String(p[1]==null?'':p[1]).match(EXTRA_RE);   /* v15 — 1000+1 */
+    if(_pm){var _px=extraSplit(_pm);it.amount=_px.amount;it.extra=_px.extra;it.extraRaw=_px.raw;}
+    else it.amount=numOf(p[1]);
     if(p[2])it.group=p[2];
     if(p[3])it.date=bulkDate(p[3]);
     if(p[4])it.qty=Math.max(1,numOf(p[4])||1);
@@ -5091,6 +5137,14 @@ function parseBulkLine(raw){
     return (it.name||it.amount)?it:null;
   }
   var rest=s,m;
+  /* v15 — 금액 뒤에 붙은 '+1'·'+0.5'는 추가리뷰비(1,000원 단위) */
+  if((m=rest.match(EXTRA_RE))){
+    var _ex=extraSplit(m);
+    it.amount=_ex.amount;
+    it.extra=_ex.extra;
+    it.extraRaw=_ex.raw;
+    rest=rest.replace(m[0],' ');
+  }
   if((m=rest.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/))){
     it.date=m[1]+'-'+pad2(+m[2])+'-'+pad2(+m[3]);
     rest=rest.replace(m[0],' ');
@@ -5108,10 +5162,10 @@ function parseBulkLine(raw){
     rest=rest.replace(m[0],' ');
   }
   if((m=rest.match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?/))){
-    it.amount=numOf(m[0]);
+    if(!it.amount)it.amount=numOf(m[0]);   /* v15 */
     rest=rest.replace(m[0],' ');
   }else if((m=rest.match(/\d{4,}/))){
-    it.amount=numOf(m[0]);
+    if(!it.amount)it.amount=numOf(m[0]);
     rest=rest.replace(m[0],' ');
   }
   /* 줄에 '현금·카드·포인트쿠폰'이 있으면 결제수단으로 읽고 이름에서는 뺀다 */
@@ -5208,7 +5262,9 @@ function bulkPreviewHTML(which){
   var tn=bulkTypeName(st.type);
   var rows=st.items.map(function(it,i){
     var on=it.inc!==false;
-    var tag=it.match?('<span class="bulk-tag">'+(which==='match'?'장부에 있음 · 빼 둠':'장부에 비슷한 건 있음')+'</span>'):'<span class="bulk-tag new">새 '+tn+'</span>';
+    var itType=(Number(it.extra)>0)?'review':st.type;   /* v15 — '+'가 붙은 줄은 리뷰 선결제 */
+    var itTn=bulkTypeName(itType);
+    var tag=it.match?('<span class="bulk-tag">'+(which==='match'?'장부에 있음 · 빼 둠':'장부에 비슷한 건 있음')+'</span>'):'<span class="bulk-tag new">새 '+itTn+'</span>';
     var why=it.match?('<p class="bulk-why">'+esc(it.match.label)+"</p>"):('<p class="bulk-why new">장부에 없는 건이라 새로 추가해요</p>');
     return '<div class="bulk-row'+(on?'':' off')+'" data-bi="'+i+'">'+
       '<div class="bulk-top">'+
@@ -5220,10 +5276,10 @@ function bulkPreviewHTML(which){
         '<input type="number" class="num" inputmode="numeric" min="1" step="1" data-bi-f="qty" value="'+(it.qty||1)+'" title="수량">'+
         '<input type="date" data-bi-f="date" value="'+esc(it.date||todayISO())+'">'+
       '</div>'+
-      (st.type==='expense'?bulkCatRowHTML(it,i):'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      (itType==='expense'?bulkCatRowHTML(it,i):'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
         '<select data-bi-f="group">'+groupSelectHTML(it.group)+'</select>'+
       '</div>')+
-      (st.type==='expense'?bulkPayLineHTML(which,it):'')+
+      (itType==='expense'?bulkPayLineHTML(which,it):bulkExtraLineHTML(it))+
       '<div class="bulk-meta">'+tag+why+'</div>'+
     '</div>';
   }).join('');
@@ -5250,6 +5306,11 @@ function bulkParse(which){
     toast('날짜·금액이 있는 줄을 찾지 못했어요. 한 줄에 한 건씩 적어 주세요');
     return;
   }
+  /* v15 — 모든 줄에 '+추가리뷰비'가 붙었으면 통째로 리뷰 선결제로 잡는다(섞인 줄이 있으면 그 줄만) */
+  if(st.type!=='review'&&items.every(function(it){return Number(it.extra)>0;})){
+    st.type='review';
+    bulkRenderTypes(which);
+  }
   items.forEach(function(it){
     it.match=bulkMatchOf(it,st.type);
     it.inc=!(which==='match'&&it.match);
@@ -5273,10 +5334,10 @@ function bulkCommit(which){
     var name=String(it.name||'').trim();
     var amount=Number(it.amount)||0;
     var date=it.date||todayISO();
-    if(st.type==='review'){
+    if(st.type==='review'||Number(it.extra)>0){
       saveRev(normRev({
         id:genId('r'),date:date,name:name,unit:amount,qty:Math.max(1,Number(it.qty)||1),
-        group:it.group||'',accounts:[],ship:'실배송',extraFee:0,status:'unpaid',
+        group:it.group||'',accounts:[],ship:'실배송',extraFee:Number(it.extra)||0,status:'unpaid',
         deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:it.memo||''
       }));
     }else{
@@ -5319,6 +5380,7 @@ function bulkBind(which){
     else if(f==='qty')item.qty=Math.max(1,Number(t.value)||1);
     else if(f==='date')item.date=t.value||'';
     else if(f==='group')item.group=t.value||'';
+    else if(f==='extra'){item.extra=moneyNum(t.value);item.extraRaw='';bulkRender(which);return;}   /* v15 */
   });
   host.addEventListener('click',function(e){
     if(e.target.closest('[data-bulk-add]')){bulkCommit(which);return;}
@@ -5574,7 +5636,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v14</b> · 2026-12-10 — 지출에 결제수단(카드·현금·포인트·쿠폰)을 적을 수 있고, 현황 탭에서 결제수단별로 모아 볼 수 있어요.</p>';
+    '<p class="bk-note">앱 버전 <b>v15</b> · 2026-12-11 — 빠른 입력에서 금액 뒤에 <b>+1</b>을 붙이면 추가리뷰비 1,000원(<b>+0.5</b>는 500원)까지 리뷰 선결제로 함께 들어가요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -5629,9 +5691,9 @@ function quickParamText(raw){
   return s;
 }
 function quickDecode(v){
-  var s=String(v==null?'':v).replace(/\+/g,' ');
+  var s=String(v==null?'':v);
   try{s=decodeURIComponent(s);}catch(e){}
-  return s.trim();
+  return extraNormalizeText(s).trim();   /* v15 — '1000+1'의 +는 추가리뷰비로 남긴다 */
 }
 function quickParseParams(raw){
   var out={},s=quickParamText(raw);
@@ -5704,7 +5766,7 @@ function quickBannerShow(info){
   if(!b)return;
   quickLast=info;
   var label=(info.type==='review'?'리뷰 선결제':'생활비');
-  b.innerHTML='<span class="qban-txt">✅ \''+esc(info.title)+' · '+won(info.amount)+(info.pay?' · '+esc(normPay(info.pay)):'')+'\' ('+label+') 기록됐어요!</span>'+
+  b.innerHTML='<span class="qban-txt">✅ \''+esc(info.title)+' · '+won(info.amount)+(info.extra?' · 리뷰비 '+won(info.extra):'')+(info.pay?' · '+esc(normPay(info.pay)):'')+'\' ('+label+') 기록됐어요!</span>'+
     '<button type="button" class="qban-btn" data-qb-edit="1">수정</button>'+
     '<button type="button" class="qban-x" data-qb-close="1" aria-label="닫기">✕</button>';
   b.className='qban on';
@@ -5741,6 +5803,7 @@ function quickFillSheet(type,info){
     quickSetField('#f-date',info.date);
     if(info.qty>1)quickSetField('#f-qty',String(info.qty));
     if(info.amount>0)quickSetField('#f-unit',moneyText(info.amount));
+    if(Number(info.extra)>0)quickSetField('#f-extra',moneyText(info.extra));   /* v15 */
     if(info.cat){formRevCat=info.cat;renderRevCats();}
     if(!deadlineTouched){
       var d=$('#f-date')?String($('#f-date').value||''):'';
@@ -5760,12 +5823,14 @@ function quickAddText(text){
   var raw=String(text==null?'':text).trim();
   var cleared=quickStripUrl();
   if(!raw)return {mode:'none',cleared:cleared};
-  var isReview=/리뷰|선결제/.test(raw);
-  var type=isReview?'review':'expense';
-  var cat=quickMatchCat(isReview?'reviewcat':'expense',raw);
   var it=null;
   try{it=parseBulkLine(raw);}catch(e){it=null;}
-  it=it||{name:raw,amount:0,qty:1,date:''};
+  it=it||{name:raw,amount:0,qty:1,date:'',extra:0};
+  var extra=Number(it.extra)||0;   /* v15 — '1000+1'의 추가리뷰비 */
+  /* v15 — 추가리뷰비가 붙은 글은 따로 '리뷰'라고 쓰지 않아도 리뷰 선결제로 잡는다 */
+  var isReview=/리뷰|선결제/.test(raw)||extra>0;
+  var type=isReview?'review':'expense';
+  var cat=quickMatchCat(isReview?'reviewcat':'expense',raw);
   var drop=isReview?['리뷰 선결제','리뷰선결제','리뷰','선결제']:[];
   if(cat)drop.push(cat);
   var title=quickNameOf(it.name,drop);   /* 카테고리 낱말만 있던 글이면 이름이 비고, + 추가 창에서 적는다 */
@@ -5776,14 +5841,14 @@ function quickAddText(text){
   /* 금액이나 이름이 없으면 저장하지 않고 + 추가 창을 열어 채워 준다 */
   if(!(amount>0)||!title){
     openSheet(type,null);
-    quickFillSheet(type,{title:title,date:date,qty:qty,cat:cat,amount:amount,pay:normPay(it.pay)});
-    return {mode:'open',type:type,title:title,cat:cat,pay:normPay(it.pay),cleared:cleared};
+    quickFillSheet(type,{title:title,date:date,qty:qty,cat:cat,amount:amount,pay:normPay(it.pay),extra:extra});
+    return {mode:'open',type:type,title:title,cat:cat,pay:normPay(it.pay),extra:extra,cleared:cleared};
   }
   var id='';
   var pay=normPay(it.pay);
   if(isReview){
     var r=normRev({id:genId('r'),date:date,name:title,cat:cat,payMethod:pay,unit:amount,qty:qty,group:'',accounts:[],
-      ship:'실배송',extraFee:0,status:'unpaid',deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:''});
+      ship:'실배송',extraFee:extra,status:'unpaid',deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:''});
     id=r.id;
     saveRev(r);
   }else{
@@ -5791,9 +5856,9 @@ function quickAddText(text){
     saveEntry({id:id,type:'expense',cat:cat,title:title,amount:amount,payMethod:pay,date:date,memo:'',photos:[]});
   }
   afterDataChange();
-  quickBannerShow({id:id,type:type,title:title,amount:amount,cat:cat,date:date,pay:pay});
+  quickBannerShow({id:id,type:type,title:title,amount:amount,cat:cat,date:date,pay:pay,extra:extra});
   try{if(typeof window!=='undefined'&&window&&window.scrollTo)window.scrollTo(0,0);}catch(e){}
-  return {mode:'save',type:type,title:title,amount:amount,cat:cat,date:date,id:id,pay:pay,cleared:cleared};
+  return {mode:'save',type:type,title:title,amount:amount,cat:cat,date:date,id:id,pay:pay,extra:extra,cleared:cleared};
 }
 /* ?add=1 / ?add=expense / ?add=review — 그 유형의 + 추가 창을 바로 연다 */
 function quickOpenAdd(v){
