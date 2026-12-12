@@ -745,6 +745,17 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .acct-item .chiprow{margin-top:7px}
 .pay-row .pr-n,.pay-row .pr-m{display:block}
 .acct-hint{margin:7px 2px 0;font-size:10.5px;color:var(--muted);line-height:1.45}
+/* v16 — 기간 선택(장부·현황) */
+.inc-nav{display:flex;align-items:center;gap:4px;flex:0 0 auto;min-width:0}
+.inc-nav select#month-sel{width:auto;max-width:168px;font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink2)}
+.cal-nav.sm{width:26px;height:26px;font-size:9px;border-radius:8px;padding:0}
+.inc-periods{margin:0 0 8px}
+.inc-custom{display:flex;align-items:center;gap:6px;margin:0 0 8px;flex-wrap:wrap;min-width:0}
+.inc-custom input{flex:1 1 104px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;font-size:12px}
+.inc-custom .btn{flex:0 0 auto}
+.inc-tilde{color:var(--muted);font-size:12px}
+.period-line{margin:0 2px 8px;font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:-.01em}
+.period-line:empty{display:none}
 </style>
 </head>
 <body>
@@ -789,6 +800,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
         <input id="q" type="search" placeholder="검색" autocomplete="off">
       </div>
+      <div class="chiprow inc-periods" id="flt-period"><span class="f-label">기간</span></div>
+      <div class="inc-custom" id="flt-custom" hidden>
+        <input type="date" id="flt-from" aria-label="시작일">
+        <span class="inc-tilde">~</span>
+        <input type="date" id="flt-to" aria-label="종료일">
+        <button class="btn small solid" id="flt-apply" type="button">적용</button>
+      </div>
+      <p class="period-line" id="flt-period-note"></p>
       <div class="flt-top">
         <button type="button" class="btn small ghost" id="open-tags">⚙️ 항목 관리</button>
         <button type="button" class="btn small ghost" id="btn-backup-save">💾 백업 저장</button>
@@ -840,8 +859,20 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
     <section id="view-income" class="view" hidden>
       <div class="view-head">
         <h2>현황</h2>
-        <select id="month-sel" class="num" aria-label="월 선택"></select>
+        <div class="inc-nav">
+          <button class="cal-nav sm" id="inc-prev" type="button" aria-label="이전 달">◀</button>
+          <select id="month-sel" class="num" aria-label="기준 월"></select>
+          <button class="cal-nav sm" id="inc-next" type="button" aria-label="다음 달">▶</button>
+        </div>
       </div>
+      <div class="chiprow inc-periods" id="inc-periods"></div>
+      <div class="inc-custom" id="inc-custom" hidden>
+        <input type="date" id="inc-from" aria-label="시작일">
+        <span class="inc-tilde">~</span>
+        <input type="date" id="inc-to" aria-label="종료일">
+        <button class="btn small solid" id="inc-apply" type="button">적용</button>
+      </div>
+      <p class="period-line" id="inc-range-line"></p>
       <div id="income-hero"></div>
       <div id="composition"></div>
       <div id="point-card"></div>
@@ -1595,7 +1626,7 @@ function afterTagChange(){
 /* ---------- model ---------- */
 var reviews=[], entries=[], outs=[];
 var justStamped={};
-var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
+var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',period:'all',pfrom:'',pto:'',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
 
 /* 계정은 여러 개를 고를 수 있다. 예전 기록은 account:"계정 이름" 문자열로도 읽힌다. */
 function accountArray(v){
@@ -1809,19 +1840,34 @@ $('.dialog-bg').addEventListener('click',function(){closeDialog(false);});
 function effectivePaidDate(r){
   return r.paid_date||(paidAmount(r)>0?r.date:'');
 }
-function monthIncome(M){
-  var list=reviews.filter(function(r){return String(r.date).slice(0,7)===M;});
-  var paid=0,wait=0;
-  /* 리뷰비는 달력·현황과 같게 ‘입금일(미기록 시 구매일)이 이 달인 건’을 그 달 수입으로 본다 */
+/* 한 달 = 1일~말일 */
+function monthRange(M){
+  var y=+String(M).slice(0,4),m=+String(M).slice(5,7);
+  return {from:y+'-'+pad2(m)+'-01',to:y+'-'+pad2(m)+'-'+pad2(new Date(y,m,0).getDate()),months:1,label:y+'년 '+m+'월'};
+}
+/* v16 — 기간(달 또는 여러 달) 판정 */
+function inPeriod(d,P){
+  if(!P)return true;
+  var s=String(d==null?'':d).slice(0,10);
+  if(!s)return false;
+  if(P.from&&s<P.from)return false;
+  if(P.to&&s>P.to)return false;
+  return true;
+}
+/* 기간 수입 — 리뷰비는 ‘입금일(미기록 시 구매일)이 기간 안인 몫’을 그 기간 수입으로 본다 */
+function periodIncome(P){
+  var paid=0,wait=0,revCount=0;
   reviews.forEach(function(r){
+    if(inPeriod(r.date,P))revCount++;
     var ex=Number(r.extraFee)||0;
     if(!ex)return;
     var px=paidExtra(r), ux=ex-px;
-    if(px>0&&String(effectivePaidDate(r)).slice(0,7)===M)paid+=px;
-    if(ux>0&&String(r.date).slice(0,7)===M)wait+=ux;
+    if(px>0&&inPeriod(effectivePaidDate(r),P))paid+=px;
+    if(ux>0&&inPeriod(r.date,P))wait+=ux;
   });
   var byCat={},other=0,expense=0;
-  entries.filter(function(e){return String(e.date).slice(0,7)===M;}).forEach(function(e){
+  entries.forEach(function(e){
+    if(!inPeriod(e.date,P))return;
     var v=Number(e.amount)||0;
     if(e.type==='point')return;
     if(e.type==='expense'){expense+=v;return;}
@@ -1830,16 +1876,17 @@ function monthIncome(M){
     byCat[cat]=(byCat[cat]||0)+v;
     other+=v;
   });
-  return {paidExtra:paid,waitExtra:wait,byCat:byCat,other:other,expense:expense,total:paid+other,revCount:list.length};
+  return {paidExtra:paid,waitExtra:wait,byCat:byCat,other:other,expense:expense,total:paid+other,revCount:revCount};
 }
+function monthIncome(M){return periodIncome(monthRange(M));}
 /* 한 항목에 잡힌 내역 — monthIncome과 같은 기준으로 모아, 합계가 막대 값과 똑같아진다 */
-function incomeCatItems(M,cat){
+function incomeCatItems(P,cat){
   var out=[];
   if(cat===INCOME_AUTO){
     reviews.forEach(function(r){
       var ex=paidExtra(r);   /* v16 — 입금한 계정 몫만 */
       if(ex<=0)return;
-      if(!(paidAmount(r)>0&&String(effectivePaidDate(r)).slice(0,7)===M))return;
+      if(!(paidAmount(r)>0&&inPeriod(effectivePaidDate(r),P)))return;
       var pd=r.paid_date||'';
       out.push({kind:'rev',id:r.id,date:pd||r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
         meta:[String(r.group||'').trim(),(pd?'':'입금일 미기록 · 구매일 기준')].filter(Boolean).join(' · '),amt:ex});
@@ -1848,7 +1895,7 @@ function incomeCatItems(M,cat){
   entries.forEach(function(e){
     if(e.type==='expense'||e.type==='point')return;
     if((e.cat||'기타')!==cat)return;
-    if(String(e.date).slice(0,7)!==M)return;
+    if(!inPeriod(e.date,P))return;
     out.push({kind:'ent',id:e.id,date:e.date||'',
       name:String(e.title||'').trim()||typeShort(e.type),meta:String(e.memo||'').trim(),amt:Number(e.amount)||0});
   });
@@ -1856,13 +1903,13 @@ function incomeCatItems(M,cat){
   return out;
 }
 /* 리뷰수입 칸에서 아직 합계에 안 들어간 리뷰비(미입금 등) */
-function incomeCatWaiting(M,cat){
+function incomeCatWaiting(P,cat){
   var out=[];
   if(cat!==INCOME_AUTO)return out;
   reviews.forEach(function(r){
     var ex=unpaidExtra(r);   /* v16 — 아직 안 들어온 리뷰비만 */
     if(ex<=0)return;
-    if(String(r.date).slice(0,7)!==M)return;
+    if(!inPeriod(r.date,P))return;
     out.push({kind:'rev',id:r.id,date:r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
       meta:[String(r.group||'').trim(),'미입금'].filter(Boolean).join(' · '),amt:ex});
   });
@@ -1908,7 +1955,7 @@ function cmpColor(scope,name){
 }
 function cmpPct(p){return (Math.round(p*10)/10).toFixed(1)+'%';}
 /* 그 달의 카테고리별 합계·내역 — 합계는 달력·현황 타일과 같은 기준을 쓴다 */
-function cmpGroups(scope,M){
+function cmpGroups(scope,P){
   var g={},order=[];
   function bucket(name){
     name=String(name==null?'':name).trim()||UNC;
@@ -1922,14 +1969,14 @@ function cmpGroups(scope,M){
   }
   if(scope==='review'){
     reviews.forEach(function(r){
-      if(String(r.date).slice(0,7)!==M)return;
+      if(!inPeriod(r.date,P))return;
       var v=total(r);
       add(r.cat,v,{kind:'rev',id:r.id,date:r.date,name:String(r.name||'').trim()||'(상품명 없음)',
         meta:[String(r.group||'').trim(),acctText(r),r.ship].filter(Boolean).join(' · '),amt:v});
     });
   }else if(scope==='expense'||scope==='pay'){
     entries.forEach(function(e){
-      if(e.type!=='expense'||String(e.date).slice(0,7)!==M)return;
+      if(e.type!=='expense'||!inPeriod(e.date,P))return;
       var v=Number(e.amount)||0;
       /* v14 — 결제수단별 지출: 포인트·쿠폰으로 낸 생활비도 지출 그대로 잡고 여기서만 나눠 본다 */
       var catName=(scope==='pay')?(normPay(e.payMethod)||PAY_UNC):e.cat;
@@ -1938,12 +1985,12 @@ function cmpGroups(scope,M){
     });
   }else{
     var cats=incomeCats().slice();
-    var byCat=monthIncome(M).byCat;
+    var byCat=periodIncome(P).byCat;
     Object.keys(byCat).forEach(function(c){if(cats.indexOf(c)<0)cats.push(c);});
     cats.forEach(function(c){
-      incomeCatItems(M,c).forEach(function(it){add(c,it.amt,it);});
+      incomeCatItems(P,c).forEach(function(it){add(c,it.amt,it);});
       if(c===INCOME_AUTO){
-        var w=incomeCatWaiting(M,c);
+        var w=incomeCatWaiting(P,c);
         if(w.length)bucket(c).wait=w;
       }
     });
@@ -1994,15 +2041,15 @@ function setCmpOpen(row,open,anim){
     d.style.maxHeight='0px';
   }
 }
-function cmpCardHTML(scope,M){
+function cmpCardHTML(scope,P){
   var meta=CMP_META[scope];
-  var groups=cmpGroups(scope,M);
+  var groups=cmpGroups(scope,P);
   var total=groups.reduce(function(a,g){return a+g.v;},0);
   var h='<section class="cmp-card" id="cmp-'+scope+'" data-cmp="'+scope+'">'+
     '<div class="cmp-head"><h3>'+meta.title+'</h3>'+
       (scope==='pay'?'':'<button type="button" class="btn small ghost" data-cmp-manage="'+cmpKind(scope)+'">⚙️ 카테고리</button>')+'</div>';
   if(!groups.length){
-    return h+'<div class="cmp-empty">'+meta.empty+'</div></section>';
+    return h+'<div class="cmp-empty">'+(P&&P.months!==1?String(meta.empty).replace(/이 달엔/g,'이 기간엔'):meta.empty)+'</div></section>';
   }
   h+='<div class="cmp-total"><span class="cmp-tl">'+meta.totalLabel+'</span>'+
       '<span class="cmp-tc">'+groups.length+'개 항목</span>'+
@@ -2035,12 +2082,12 @@ function cmpCardHTML(scope,M){
 function renderComposition(){
   var host=$('#composition');
   if(!host)return;
-  var M=S.month||curMonth();
+  var P=incPeriod();
   /* v14 — 생활비(순수지출) 바로 아래에 결제수단별 지출 */
   var scopes=['expense'];
-  if(entries.some(function(e){return e.type==='expense'&&String(e.date).slice(0,7)===M;}))scopes.push('pay');
+  if(entries.some(function(e){return e.type==='expense'&&inPeriod(e.date,P);}))scopes.push('pay');
   scopes.push('income','review');
-  host.innerHTML=scopes.map(function(s){return cmpCardHTML(s,M);}).join('');
+  host.innerHTML=scopes.map(function(s){return cmpCardHTML(s,P);}).join('');
   $$('.cmp-item.open',host).forEach(function(r){setCmpOpen(r,true,false);});
 }
 /* 상단 4칸을 누르면 그 구성 카드로 이동 */
@@ -2072,10 +2119,10 @@ function dayStats(iso){
   });
   return st;
 }
-function monthStats(M){
+function periodStats(P){
   var st=emptyStats();
   entries.forEach(function(e){
-    if(String(e.date).slice(0,7)!==M)return;
+    if(!inPeriod(e.date,P))return;
     var v=Number(e.amount)||0;
     if(e.type==='point')return;      /* 포인트·쿠폰은 수입·지출 어느 칸에도 잡지 않는다 */
     if(e.type==='expense')st.pure+=v;
@@ -2083,12 +2130,13 @@ function monthStats(M){
     else st.side+=v;
   });
   reviews.forEach(function(r){
-    if(String(r.date).slice(0,7)===M)st.reviewSpend+=total(r);
+    if(inPeriod(r.date,P))st.reviewSpend+=total(r);
     var pa=paidAmount(r);
-    if(pa>0&&String(effectivePaidDate(r)).slice(0,7)===M){st.payback+=pa;st.extra+=paidExtra(r);}
+    if(pa>0&&inPeriod(effectivePaidDate(r),P)){st.payback+=pa;st.extra+=paidExtra(r);}
   });
   return st;
 }
+function monthStats(M){return periodStats(monthRange(M));}
 function statIncome(st){return st.side+st.extra+st.salary;}
 function compact(n){
   n=Math.round(Number(n)||0);
@@ -2228,6 +2276,15 @@ function renderTypeRow(){
 /* 고른 연도·월에 걸리는 날짜인지 — 전체면 모두 통과. 날짜가 없는 기록은 걸러진다 */
 function dateFilterOn(){return S.fyear!=='전체'||S.fmonth!=='전체';}
 function dateFilterMatch(iso){
+  /* v16 — 기간(1개월·3개월·6개월·1년·직접)을 고르면 그 범위로만 거른다 */
+  var P=ledgerPeriod();
+  if(P){
+    var d=String(iso==null?'':iso).slice(0,10);
+    if(!d)return false;
+    if(P.from&&d<P.from)return false;
+    if(P.to&&d>P.to)return false;
+    return true;
+  }
   if(!dateFilterOn())return true;
   var m=String(iso==null?'':iso).match(/^(\d{4})-(\d{1,2})/);
   if(!m)return false;
@@ -2235,6 +2292,64 @@ function dateFilterMatch(iso){
   if(S.fmonth!=='전체'&&pad2(+m[2])!==S.fmonth)return false;
   return true;
 }
+
+/* ---------- v16 — 장부 기간 필터 (전체·1개월·3개월·6개월·1년·직접 입력) ---------- */
+var PERIOD_OPTS=[['all','전체'],['1m','1개월'],['3m','3개월'],['6m','6개월'],['1y','1년'],['custom','직접 입력']];
+function isoAddMonths(n){
+  var d=new Date();d.setHours(0,0,0,0);
+  var day=d.getDate();
+  d.setDate(1);d.setMonth(d.getMonth()+n);
+  var last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(day,last));
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+}
+function shortISO(d){var p=String(d==null?'':d).split('-');return p.length>=3?(p[0]+'.'+p[1]+'.'+p[2]):'';}
+/* 지금 고른 기간 — null이면 '전체'(연도·월 필터만 쓴다) */
+function ledgerPeriod(){
+  if(S.period==='all')return null;
+  if(S.period==='custom'){
+    var f=S.pfrom||'',t=S.pto||'';
+    if(!f&&!t)return null;
+    if(f&&t&&f>t){var x=f;f=t;t=x;}
+    return {from:f,to:t,months:0,label:'직접 기간',sub:(f?shortISO(f):'처음')+' ~ '+(t?shortISO(t):'오늘')};
+  }
+  var n=S.period==='1m'?1:(S.period==='3m'?3:(S.period==='6m'?6:12));
+  var to=todayISO(),from=isoAddMonths(-n);
+  return {from:from,to:to,months:n,label:(n===12?'최근 1년':'최근 '+n+'개월'),sub:shortISO(from)+' ~ '+shortISO(to)};
+}
+function renderPeriodRow(){
+  var host=$('#flt-period');
+  if(!host)return;
+  host.innerHTML='<span class="f-label">기간</span>';
+  PERIOD_OPTS.forEach(function(o){
+    var b=document.createElement('button');
+    b.type='button';
+    b.className='chip'+(S.period===o[0]?' on':'');
+    b.textContent=o[1];
+    b.addEventListener('click',function(){
+      S.period=o[0];
+      /* 기간을 고르면 연도·월 필터는 풀어서 서로 부딪히지 않게 한다 */
+      if(o[0]!=='all'){S.fyear='전체';S.fmonth='전체';}
+      if(o[0]==='custom'&&!S.pfrom&&!S.pto){S.pfrom=isoAddMonths(-1);S.pto=todayISO();}
+      renderPeriodRow();renderDateRow();renderLedger();
+    });
+    host.appendChild(b);
+  });
+  var box=$('#flt-custom');
+  if(box){
+    box.hidden=(S.period!=='custom');
+    var f=$('#flt-from'),t=$('#flt-to');
+    if(f&&S.period==='custom')f.value=S.pfrom||'';
+    if(t&&S.period==='custom')t.value=S.pto||'';
+  }
+  var note=$('#flt-period-note');
+  if(note){
+    var P=ledgerPeriod();
+    note.textContent=P?(P.label+' · '+P.sub):'';
+    note.hidden=!P;
+  }
+}
+
 /* 장부에 들어 있는 연도(내림차순) — 연도 셀렉트 항목 */
 function dataYears(){
   var set={};
@@ -2266,6 +2381,7 @@ function renderDateRow(){
 function renderFilters(){
   renderTypeRow();
   renderDateRow();
+  renderPeriodRow();
   var rev=S.type==='all'||S.type==='review';
   ['#flt-status','#flt-group','#flt-account','#flt-ship'].forEach(function(sel){
     var h=$(sel);if(h)h.hidden=!rev;
@@ -2487,7 +2603,10 @@ function renderLedger(){
   var sumPure=ents.filter(function(e){return e.type==='expense';}).reduce(function(a,e){return a+e.amount;},0);
   var sumInc=ents.filter(function(e){return e.type!=='expense'&&e.type!=='point';}).reduce(function(a,e){return a+e.amount;},0);
   var sumPoint=ents.filter(function(e){return e.type==='point';}).reduce(function(a,e){return a+e.amount;},0);
-  var bits=[rows.length+'건'];
+  var lp=ledgerPeriod();
+  var bits=[];
+  if(lp)bits.push(lp.label);
+  bits.push(rows.length+'건');
   if(sumRev>0)bits.push('리뷰지출 '+won(sumRev));
   if(sumPure>0)bits.push('순수지출 '+won(sumPure));
   if(sumInc>0)bits.push('수입 '+won(sumInc));
@@ -2551,8 +2670,8 @@ $('#sort').addEventListener('change',function(e){S.sort=e.target.value;renderLed
 $('#flt-date').addEventListener('change',function(e){
   var t=e.target;
   if(!t||!t.id)return;
-  if(t.id==='flt-year'){S.fyear=t.value||'전체';renderFilters();renderLedger();}
-  else if(t.id==='flt-month'){S.fmonth=t.value||'전체';renderDateRow();renderLedger();}
+  if(t.id==='flt-year'){S.fyear=t.value||'전체';S.period='all';renderFilters();renderLedger();}
+  else if(t.id==='flt-month'){S.fmonth=t.value||'전체';S.period='all';renderDateRow();renderPeriodRow();renderLedger();}
 });
 
 /* 입금 상태 바꾸기: 체크하면 입금일을 오늘로(비어 있을 때만), 미입금으로 돌리면 입금일을 지운다 */
@@ -3517,17 +3636,82 @@ function monthOptions(){
 function renderMonthSelect(){
   var sel=$('#month-sel');
   var opts=monthOptions();
-  if(opts.indexOf(S.month)<0)S.month=curMonth();
+  /* v16 — ◀▶로 기준 월을 옮길 때 그 달이 목록에 없어도 그 달을 보여 준다 */
+  if(opts.indexOf(S.month)<0)opts.push(S.month);
+  opts.sort().reverse();
   sel.innerHTML=opts.map(function(m){
     return '<option value="'+m+'"'+(m===S.month?' selected':'')+'>'+m+' ('+monthLabel(m)+')</option>';
   }).join('');
 }
+/* ---------- v16 — 현황 기간(월별·3개월·6개월·1년·직접) ---------- */
+var IP={mode:'month',from:'',to:''};
+var IP_OPTS=[['month','월별'],['3m','3개월'],['6m','6개월'],['1y','1년'],['custom','직접 입력']];
+function incAnchor(){
+  var p=String(S.month||curMonth()).split('-');
+  return {y:+p[0]||new Date().getFullYear(),m:+p[1]||1};
+}
+function monthStartISO(y,m){return y+'-'+pad2(m)+'-01';}
+function monthEndISO(y,m){return y+'-'+pad2(m)+'-'+pad2(new Date(y,m,0).getDate());}
+function incPeriod(){
+  var a=incAnchor();
+  if(IP.mode==='custom'){
+    var f=IP.from||'',t=IP.to||'';
+    if(f&&t&&f>t){var x=f;f=t;t=x;}
+    return {from:f,to:t,months:0,label:'직접 기간',sub:(f?shortISO(f):'처음')+' ~ '+(t?shortISO(t):'오늘')};
+  }
+  var span=IP.mode==='3m'?3:(IP.mode==='6m'?6:(IP.mode==='1y'?12:1));
+  var si=(a.m-1)-(span-1);
+  var sy=a.y+Math.floor(si/12),sm=((si%12)+12)%12+1;
+  var from=monthStartISO(sy,sm),to=monthEndISO(a.y,a.m);
+  var days=Math.round((parseISO(to)-parseISO(from))/86400000)+1;
+  var label;
+  if(span===1)label=a.y+'년 '+a.m+'월';
+  else if(span===12&&sm===1)label=sy+'년 연간';
+  else if(sy===a.y)label=sy+'년 '+sm+'월 ~ '+a.m+'월';
+  else label=sy+'년 '+sm+'월 ~ '+a.y+'년 '+a.m+'월';
+  return {from:from,to:to,months:span,days:days,label:label,sub:shortISO(from)+' ~ '+shortISO(to)+' · '+days+'일'};
+}
+function incShift(n){
+  var a=incAnchor();
+  var d=new Date(a.y,a.m-1+n,1);
+  S.month=d.getFullYear()+'-'+pad2(d.getMonth()+1);
+  renderMonthSelect();
+  renderIncome();
+}
+function renderIncPeriodRow(P){
+  var host=$('#inc-periods');
+  if(host){
+    host.innerHTML='<span class="f-label">기간</span>';
+    IP_OPTS.forEach(function(o){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='chip'+(IP.mode===o[0]?' on':'');
+      b.textContent=o[1];
+      b.addEventListener('click',function(){
+        IP.mode=o[0];
+        if(o[0]==='custom'&&!IP.from&&!IP.to){IP.from=isoAddMonths(-3);IP.to=todayISO();}
+        renderIncome();
+      });
+      host.appendChild(b);
+    });
+  }
+  var box=$('#inc-custom');
+  if(box){
+    box.hidden=(IP.mode!=='custom');
+    var f=$('#inc-from'),t=$('#inc-to');
+    if(f&&IP.mode==='custom')f.value=IP.from||'';
+    if(t&&IP.mode==='custom')t.value=IP.to||'';
+  }
+  var line=$('#inc-range-line');
+  if(line)line.textContent=P?(P.sub||''):'';
+}
+
 $('#month-sel').addEventListener('change',function(e){S.month=e.target.value;renderIncome();});
 
 function renderIncome(){
-  var M=S.month;
-  var inc=monthIncome(M);
-  var st=monthStats(M);
+  var P=incPeriod();
+  var inc=periodIncome(P);
+  var st=periodStats(P);
   var income=statIncome(st);
   var net=(st.payback+income)-(st.pure+st.reviewSpend);
   var tiles=[
@@ -3539,7 +3723,7 @@ function renderIncome(){
 
   $('#income-hero').innerHTML=
     '<div class="income-hero">'+
-      '<div class="ih-label">'+monthLabel(M)+' 현금 흐름</div>'+
+      '<div class="ih-label">'+P.label+' 현금 흐름</div>'+
       '<div class="ih-value num'+(net<0?' neg':'')+'">'+(net<0?'−':'')+won(Math.abs(net))+'</div>'+
       '<div class="ih-sub">페이백·수입에서 순수지출·리뷰지출을 뺀 금액이에요. 수입은 리뷰비·수입 항목을 모두 더한 값이에요.</div>'+
       '<div class="cm-grid'+(tiles.length>4?' five':'')+'" style="margin-top:10px">'+tiles.map(function(t){
@@ -3553,13 +3737,14 @@ function renderIncome(){
       '</div>'+
     '</div>';
 
+  renderIncPeriodRow(P);
   renderComposition();
-  renderPointCard(M);
+  renderPointCard(P);
 
-  var list=entries.filter(function(e){return e.type!=='point'&&String(e.date).slice(0,7)===M;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amount-a.amount;});
+  var list=entries.filter(function(e){return e.type!=='point'&&inPeriod(e.date,P);}).sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amount-a.amount;});
   var host=$('#side-list');
   if(!list.length){
-    host.innerHTML='<div class="empty"><b>'+monthLabel(M)+' 내역이 없어요</b>생활비·수입을 + 내역 추가로 기록해 보세요.</div>';
+    host.innerHTML='<div class="empty"><b>'+P.label+' 내역이 없어요</b>생활비·수입을 + 내역 추가로 기록해 보세요.</div>';
   }else{
     host.innerHTML=list.map(entryRowHTML).join('');
   }
@@ -3595,14 +3780,15 @@ function pointMonthsHTML(){
     return '<div class="pc-mr"><span>'+m.replace('-','.')+'</span><span class="num">'+fmt(byM[m].v)+'원</span><span class="pc-mn">'+byM[m].n+'건</span></div>';
   }).join('')+'</div>';
 }
-function renderPointCard(M){
+function renderPointCard(P){
   var host=$('#point-card');
   if(!host)return;
-  M=M||S.month||curMonth();
+  if(!P)P=incPeriod();
   var all=pointEntries();
   /* v14 — 포인트·쿠폰은 지출 결제수단으로 기록한다. 예전 point 기록이 없으면 카드가 자리를 차지하지 않는다 */
   if(!all.length){host.innerHTML='';return;}
-  var month=all.filter(function(e){return String(e.date).slice(0,7)===M;});
+  var month=all.filter(function(e){return inPeriod(e.date,P);});
+  var plabel=(P.months===1&&P.from)?(Number(String(P.from).slice(5,7))+'월'):'기간';
   var open=!!S.pointOpen;
   var h='<div class="pc">'+
     '<button class="pc-head" type="button" data-pc-toggle="1" aria-expanded="'+(open?'true':'false')+'">'+
@@ -3611,7 +3797,7 @@ function renderPointCard(M){
     '</button>'+
     '<p class="pc-note">수입·지출 합계엔 안 들어가요. 얼마나 썼는지만 모아 봐요.</p>'+
     '<div class="pc-nums">'+
-      '<div class="pc-cell"><span class="pc-l">'+Number(M.slice(5,7))+'월</span><span class="pc-v num">'+won(pointSum(month))+'</span><span class="pc-s">'+month.length+'건</span></div>'+
+      '<div class="pc-cell"><span class="pc-l">'+plabel+'</span><span class="pc-v num">'+won(pointSum(month))+'</span><span class="pc-s">'+month.length+'건</span></div>'+
       '<div class="pc-cell all"><span class="pc-l">전체 누적</span><span class="pc-v num">'+won(pointSum(all))+'</span><span class="pc-s">'+all.length+'건</span></div>'+
     '</div>'+
     '<button class="btn small ghost pc-add" type="button" data-pc-add="1">＋ 포인트·쿠폰 기록</button>'+
@@ -3620,7 +3806,7 @@ function renderPointCard(M){
   host.innerHTML=h;
 }
 $('#point-card').addEventListener('click',function(e){
-  if(e.target.closest('[data-pc-toggle]')){S.pointOpen=!S.pointOpen;renderPointCard(S.month);return;}
+  if(e.target.closest('[data-pc-toggle]')){S.pointOpen=!S.pointOpen;renderPointCard(incPeriod());return;}
   if(e.target.closest('[data-pc-add]')){openSheet('point',null);return;}
   var row=e.target.closest('[data-pc-edit]');
   if(!row)return;
@@ -5808,7 +5994,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v16</b> · 2026-12-12 — 요약 카드 금액이 <b>1원 단위</b>(21,000원)로 보이고, 모든 금액이 <b>오른쪽 정렬</b>로 맞춰져요. 달력 날짜 칸만 좁아서 <b>만원</b> 축약을 그대로 써요.</p>';
+    '<p class="bk-note">앱 버전 <b>v16</b> · 2026-12-12 — 요약 카드 금액이 <b>1원 단위</b>(21,000원)로 보이고, 모든 금액이 <b>오른쪽 정렬</b>로 맞춰져요. 달력 날짜 칸만 좁아서 <b>만원</b> 축약을 그대로 써요. 장부·현황에서 <b>기간</b>(1·3·6개월·1년·직접)을 골라 볼 수 있고, 수량 2개 이상 리뷰는 <b>계정</b>을 골라 입금도 계정별로 나눠요.</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -6062,6 +6248,53 @@ function quickBoot(){
   }
   return out;
 }
+
+
+/* ---------- v16 — 기간 UI 이벤트 ---------- */
+(function(){
+  var fp=$('#flt-period');
+  var fc=$('#flt-custom');
+  if(fc){
+    fc.addEventListener('change',function(e){
+      if(!e.target||!e.target.id)return;
+      if(e.target.id==='flt-from')S.pfrom=e.target.value||'';
+      else if(e.target.id==='flt-to')S.pto=e.target.value||'';
+      else return;
+      renderPeriodRow();renderLedger();
+    });
+  }
+  var fa=$('#flt-apply');
+  if(fa)fa.addEventListener('click',function(){
+    var f=$('#flt-from'),t=$('#flt-to');
+    S.pfrom=f?f.value:'';S.pto=t?t.value:'';
+    S.period='custom';
+    renderPeriodRow();renderDateRow();renderLedger();
+    toast('기간 '+((S.pfrom?shortISO(S.pfrom):'처음')+' ~ '+(S.pto?shortISO(S.pto):'오늘')));
+  });
+  var ip=$('#inc-periods');
+  var ic=$('#inc-custom');
+  if(ic){
+    ic.addEventListener('change',function(e){
+      if(!e.target||!e.target.id)return;
+      if(e.target.id==='inc-from')IP.from=e.target.value||'';
+      else if(e.target.id==='inc-to')IP.to=e.target.value||'';
+      else return;
+      if(IP.mode==='custom')renderIncome();
+    });
+  }
+  var ia=$('#inc-apply');
+  if(ia)ia.addEventListener('click',function(){
+    var f=$('#inc-from'),t=$('#inc-to');
+    IP.from=f?f.value:'';IP.to=t?t.value:'';
+    IP.mode='custom';
+    renderIncome();
+    toast('기간 '+((IP.from?shortISO(IP.from):'처음')+' ~ '+(IP.to?shortISO(IP.to):'오늘')));
+  });
+  var ipv=$('#inc-prev');
+  if(ipv)ipv.addEventListener('click',function(){incShift(-1);});
+  var inx=$('#inc-next');
+  if(inx)inx.addEventListener('click',function(){incShift(1);});
+})();
 
 /* ---------- boot ---------- */
 function renderToday(){
