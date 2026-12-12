@@ -783,7 +783,6 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
     <section id="view-ledger" class="view">
       <div id="today-plan"></div>
       <div id="pending-expenses"></div>
-      <div class="recent-caps" hidden></div>
       <div class="card qbulk" id="qbulk">
         <div class="qbulk-head"><b>✍️ 여러 줄로 한 번에 기록</b><em>메모장 내용을 그대로 붙여넣으세요</em></div>
         <div class="chiprow" id="qbulk-types"></div>
@@ -886,7 +885,6 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
     <section id="view-match" class="view" hidden>
       <div class="view-head"><h2>내역 대조</h2></div>
       <div id="pending-deposits" hidden></div>
-      <div class="recent-caps" hidden></div>
       <div class="card" id="exp-match" style="margin-bottom:12px">
         <div class="view-head" style="margin:0 0 6px"><h3>지출 내역 대조 · 여러 줄</h3></div>
         <p class="hint" style="margin:0 2px 8px">구매 내역이나 생활비를 여러 줄로 붙여넣으면 장부와 맞춰 보고, <b>장부에 없는 건은 새 지출로</b> 각각 추가해요.</p>
@@ -5091,36 +5089,20 @@ document.addEventListener('click',function(e){
   openLightbox(z.getAttribute('data-zoom'),z.getAttribute('data-zoom-label')||'',z.getAttribute('data-zoom-name')||'');
 });
 
-/* ---------- 최근 올린 캡처(이 기기에 저장된 사진) ---------- */
+/* ---------- 최근 올린 캡처 — v17: 화면에 그리지 않는다 ----------
+   신유진 님 요청(2026-12-12): 메인 위에 자동으로 뜨는 '최근 올린 캡처' 칸을 없앤다.
+   항목 카드의 사진(썸네일·크게 보기·삭제·IndexedDB 저장)은 그대로 두고 이 블록만 없앤다.
+   부르는 곳(refreshRecentCaps)이 남아 있어도 에러가 나지 않도록 빈 함수로 둔다. */
 var recentFiles=[];
 function capTime(iso){
   var m=String(iso||'').match(/(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
   return m?(m[2]+'.'+m[3]+' '+m[4]+':'+m[5]):'';
 }
 function renderRecentCaps(){
-  var hosts=$$('.recent-caps');
-  if(!hosts.length)return;
-  if(!recentFiles.length){
-    hosts.forEach(function(h){h.hidden=true;h.innerHTML='';});
-    return;
-  }
-  var list=recentFiles.slice(0,8).map(function(f){
-    var name=String(f.name||'');
-    var label=(f.kind==='deposit'?'입금':'지출')+' 캡처'+(capTime(f.uploaded_at)?' · '+capTime(f.uploaded_at):'');
-    var src=photoURL(name);
-    return '<div class="rc-item" role="button" tabindex="0" data-zoom="'+esc(src)+'" data-zoom-label="'+esc(label)+'" data-zoom-name="'+esc(name)+'">'+
-      '<img src="'+esc(src)+'" alt="'+esc(label)+'" loading="lazy">'+
-      '<span class="rc-t">'+esc(label)+'</span>'+
-      (name?'<button type="button" class="thumb-del" data-del-upload="'+esc(name)+'" data-del-label="'+esc(label)+'" aria-label="이 사진 삭제" title="이 사진 삭제">✕</button>':'')+
-    '</div>';
-  }).join('');
-  var html='<div class="rc-head"><span>최근 올린 캡처</span><b>'+recentFiles.length+'</b></div><div class="recent-cap">'+list+'</div>';
-  hosts.forEach(function(h){h.hidden=false;h.innerHTML=html;});
+  $$('.recent-caps').forEach(function(h){h.hidden=true;h.innerHTML='';});
 }
 function refreshRecentCaps(){
-  recentFiles=PHOTO_INDEX.slice().sort(function(a,b){return (b.at||0)-(a.at||0);}).map(function(e){
-    return {name:e.name,kind:e.kind||'photo',uploaded_at:new Date(Number(e.at)||Date.now()).toISOString()};
-  });
+  recentFiles=[];
   renderRecentCaps();
 }
 
@@ -5994,7 +5976,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v16</b> · 2026-12-12 — 요약 카드 금액이 <b>1원 단위</b>(21,000원)로 보이고, 모든 금액이 <b>오른쪽 정렬</b>로 맞춰져요. 달력 날짜 칸만 좁아서 <b>만원</b> 축약을 그대로 써요. 장부·현황에서 <b>기간</b>(1·3·6개월·1년·직접)을 골라 볼 수 있고, 수량 2개 이상 리뷰는 <b>계정</b>을 골라 입금도 계정별로 나눠요.</p>';
+    '<p class="bk-note">앱 버전 <b>v17</b> · 2026-12-12 — 메인 화면 위에 자동으로 뜨던 <b>최근 올린 캡처</b> 칸을 없앴어요. 사진은 장부 항목 카드에서 그대로 보고 지울 수 있어요. (v16의 1원 단위 금액·오른쪽 정렬·기간 선택·계정별 입금은 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
