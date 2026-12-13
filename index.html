@@ -24,6 +24,7 @@
   --red:#dc2626; --red-bg:#fef2f2;
   --amber:#a86a2a; --amber-bg:#fbeedf;
   --slate:#6a5a76; --slate-bg:#efe6f2;
+  --mint:#0f8a5f; --mint-bg:#e7f7ef; --mint-line:#b7e6cf; --mint-2:#0b6b4a;
   --shadow:0 10px 24px rgba(198,81,122,.08);
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
@@ -36,6 +37,7 @@
     --red:#ff8b8b; --red-bg:#3a1418;
     --amber:#e9b67a; --amber-bg:#33261a;
     --slate:#b7a6c4; --slate-bg:#251f2b;
+    --mint:#5fd3a3; --mint-bg:#122a20; --mint-line:#28563f; --mint-2:#8ee7bd;
     --shadow:0 10px 24px rgba(0,0,0,.38);
   }
 }
@@ -780,6 +782,14 @@ body.selmode #add-rev{display:none}
 .selbar-row .btn.del:disabled{background:var(--line2);border-color:var(--line2);color:var(--muted);opacity:1}
 /* v18 — 알림 토스트가 한 줄로 보이도록(왼쪽 50% 기준이라 그동안 긴 문구는 좁게 접혔음) */
 .toast{width:max-content}
+/* v19 — 리뷰완료 체크(선택). 입금 여부와 상관없이 '리뷰를 썼다'만 민트로 표시한다. */
+.rev.done{border-color:var(--mint-line)}
+.tag.done{background:var(--mint-bg);color:var(--mint-2);border:1px solid var(--mint-line);font-weight:800}
+.tag.dl.done{background:var(--mint-bg);color:var(--mint-2);border-color:transparent}
+.toggle.revdone{flex:0 0 auto;border-style:solid;border-color:var(--line);background:var(--paper2);color:var(--ink2);padding:8px 10px;font-size:11px;white-space:nowrap}
+.rev-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+.toggle.revdone.on{border-color:var(--mint-line);background:var(--mint-bg);color:var(--mint-2);box-shadow:inset 0 0 0 1px var(--mint-line)}
+.chk.mint input{accent-color:var(--mint)}
 </style>
 </head>
 <body>
@@ -844,6 +854,7 @@ body.selmode #add-rev{display:none}
         <div class="chiprow" id="flt-type"><span class="f-label">유형</span></div>
         <div class="chiprow" id="flt-date"><span class="f-label">날짜</span></div>
         <div class="chiprow" id="flt-status"><span class="f-label">상태</span></div>
+        <div class="chiprow" id="flt-review"><span class="f-label">리뷰</span></div>
         <div class="chiprow" id="flt-group"><span class="f-label">단톡</span></div>
         <div class="chiprow" id="flt-account"><span class="f-label">계정</span></div>
         <div class="chiprow" id="flt-ship"><span class="f-label">배송</span></div>
@@ -1032,6 +1043,11 @@ body.selmode #add-rev{display:none}
         <div class="row2">
           <label class="f"><span class="fl">구매일</span><input id="f-date" type="date"></label>
           <label class="f"><span class="fl">리뷰 마감일 <em>구매일+4일 자동</em></span><input id="f-deadline" type="date"></label>
+        </div>
+        <div class="f"><span class="fl">리뷰 작성 완료 <em>선택 · 체크하면 마감 임박에서 빼요</em></span>
+          <div class="paid-row">
+            <label class="chk mint"><input type="checkbox" id="f-revdonechk"> 리뷰완료</label>
+          </div>
         </div>
         <label class="f"><span class="fl">입금 예정일</span><input id="f-due" type="date"></label>
         <div class="f"><span class="fl">입금일 <em>입금완료일 때 기록</em></span>
@@ -1664,7 +1680,7 @@ function afterTagChange(){
 /* ---------- model ---------- */
 var reviews=[], entries=[], outs=[];
 var justStamped={};
-var S={tab:'ledger',type:'all',q:'',status:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',period:'all',pfrom:'',pto:'',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
+var S={tab:'ledger',type:'all',q:'',status:'전체',rev:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',period:'all',pfrom:'',pto:'',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
 
 /* 계정은 여러 개를 고를 수 있다. 예전 기록은 account:"계정 이름" 문자열로도 읽힌다. */
 function accountArray(v){
@@ -1736,6 +1752,8 @@ function normRev(r){
     ship:(r.ship==='빈박스'?'빈박스':'실배송'),
     extraFee:Number(r.extraFee)||0,
     status:(r.status==='paid'?'paid':'unpaid'),
+    /* v19 — 리뷰 작성 완료(선택). 예전 기록·백업처럼 이 값이 없으면 false(리뷰미완료)로 읽는다 */
+    reviewDone:(r.reviewDone===true||r.reviewDone==='1'||r.reviewDone===1),
     deadline:r.deadline||'',
     dueDate:r.dueDate||'',
     paid_date:r.paid_date||r.paidDate||'',
@@ -2193,7 +2211,7 @@ function renderSummary(){
   var paid=reviews.filter(function(r){return r.status==='paid';});
   var unpaidSum=unpaid.reduce(function(a,r){return a+unpaidAmount(r);},0);
   var paidSum=paid.reduce(function(a,r){return a+paidAmount(r);},0);
-  var soon=unpaid.filter(function(r){return r.deadline&&dday(r.deadline)>=0&&dday(r.deadline)<=3;});
+  var soon=unpaid.filter(function(r){return r.deadline&&!r.reviewDone&&dday(r.deadline)>=0&&dday(r.deadline)<=3;});
   var mm=Number(M.slice(5,7));
   var now=new Date();
   var prevM=ym(new Date(now.getFullYear(),now.getMonth()-1,1));
@@ -2224,7 +2242,7 @@ function renderSummary(){
     '<button class="stat soon" data-go="soon">'+
       '<span class="stat-label">마감 임박</span>'+
       '<span class="stat-value num">'+soon.length+'건</span>'+
-      '<span class="stat-sub">리뷰 마감 D-3 이내</span>'+
+      '<span class="stat-sub">리뷰완료 빼고 D-3 이내</span>'+
     '</button>';
 }
 
@@ -2424,7 +2442,7 @@ function renderFilters(){
   renderDateRow();
   renderPeriodRow();
   var rev=S.type==='all'||S.type==='review';
-  ['#flt-status','#flt-group','#flt-account','#flt-ship'].forEach(function(sel){
+  ['#flt-status','#flt-review','#flt-group','#flt-account','#flt-ship'].forEach(function(sel){
     var h=$(sel);if(h)h.hidden=!rev;
   });
   if(!rev)return;
@@ -2433,6 +2451,9 @@ function renderFilters(){
   if(al.indexOf(S.account)<0)S.account='전체';
   if(sl.indexOf(S.ship)<0)S.ship='전체';
   fillChips($('#flt-status'),'상태',['전체','미입금','입금완료','마감임박'],S.status,function(v){S.status=v;renderFilters();renderLedger();});
+  /* v19 — 리뷰완료 여부 필터(미입금·기간·검색과 함께 걸린다) */
+  if(['전체','리뷰미완료','리뷰완료'].indexOf(S.rev)<0)S.rev='전체';
+  fillChips($('#flt-review'),'리뷰',['전체','리뷰미완료','리뷰완료'],S.rev,function(v){S.rev=v;renderFilters();renderLedger();});
   fillChips($('#flt-group'),'단톡',gl,S.group,function(v){S.group=v;renderFilters();renderLedger();});
   appendAddChip($('#flt-group'),'group','단톡');
   fillChips($('#flt-account'),'계정',al,S.account,function(v){S.account=v;renderFilters();renderLedger();});
@@ -2495,7 +2516,7 @@ function recencyCmp(a,b){
   return String((b&&b.id)||'').localeCompare(String((a&&a.id)||''));
 }
 
-function isSoon(r){return r.status!=='paid'&&r.deadline&&dday(r.deadline)>=0&&dday(r.deadline)<=3;}
+function isSoon(r){return r.status!=='paid'&&!r.reviewDone&&r.deadline&&dday(r.deadline)>=0&&dday(r.deadline)<=3;}
 function visibleReviews(){
   var q=qInfo(S.q);
   var list=reviews.filter(function(r){
@@ -2503,6 +2524,8 @@ function visibleReviews(){
     if(S.status==='미입금'&&r.status==='paid')return false;
     if(S.status==='입금완료'&&r.status!=='paid')return false;
     if(S.status==='마감임박'&&!isSoon(r))return false;
+    if(S.rev==='리뷰미완료'&&r.reviewDone)return false;   /* v19 — 리뷰완료 여부 */
+    if(S.rev==='리뷰완료'&&!r.reviewDone)return false;
     if(S.group!=='전체'){
       if(S.group==='미지정'){if(r.group)return false;}
       else if(r.group!==S.group)return false;
@@ -2542,11 +2565,13 @@ function revCardHTML(r){
   if(Number(r.extraFee)>0)tags+='<span class="tag extra">+리뷰비 '+(paidExtra(r)>0&&unpaidExtra(r)>0?fmt(paidExtra(r))+'/'+fmt(r.extraFee):fmt(r.extraFee))+'</span>';
   if(/입금대조 확인됨/.test(r.memo))tags+='<span class="tag chk">대조확인</span>';
   if(/반품/.test(r.memo))tags+='<span class="tag ret">반품</span>';
+  if(r.reviewDone)tags+='<span class="tag done">✍️ 리뷰완료</span>';
   var ph=photoNames(r.photos);
   if(ph.length)tags+='<span class="tag ph">📷 '+ph.length+'</span>';
   if(r.status!=='paid'&&r.deadline){
     var dd=dday(r.deadline);
-    tags+='<span class="tag dl'+(dd>=0&&dd<=3?' urgent':'')+'">마감 '+ddayLabel(dd)+'</span>';
+    /* v19 — 리뷰완료로 체크한 건은 마감 경고(빨강) 대신 민트 표시 */
+    tags+='<span class="tag dl'+((dd>=0&&dd<=3&&!r.reviewDone)?' urgent':(r.reviewDone?' done':''))+'">마감 '+ddayLabel(dd)+'</span>';
   }
   if(r.status!=='paid'&&r.dueDate)tags+='<span class="tag due">입금예정 '+esc(shortDate(r.dueDate))+'</span>';
   if(r.status==='paid'){
@@ -2568,7 +2593,7 @@ function revCardHTML(r){
   var needSheet=!paid&&accs.length>=2;
   var toggleTxt=paid?'입금완료 · 되돌리기':((needSheet&&pdone.length)?('부분입금 '+pdone.length+'/'+accs.length+' · 눌러서 입금 확인'):'미입금 · 눌러서 입금 확인');
   var pop=justStamped[r.id]?' pop':'';
-  return '<article class="rev'+(paid?' paid':'')+'" data-id="'+esc(r.id)+'">'+
+  return '<article class="rev'+(paid?' paid':'')+(r.reviewDone?' done':'')+'" data-id="'+esc(r.id)+'">'+
     '<div class="rev-head">'+
       '<div class="rev-name">'+esc(r.name||'이름 없음')+'</div>'+
       '<div class="rev-amt num">'+fmt(t)+'<span class="u">원</span></div>'+
@@ -2580,9 +2605,15 @@ function revCardHTML(r){
       '<button type="button" class="toggle'+(paid?' paid':'')+'" data-act="toggle">'+
         toggleTxt+
       '</button>'+
-      (paid?'<span class="stamp'+pop+'">입금</span>':'')+
-      '<button type="button" class="mini" data-act="edit">수정</button>'+
-      '<button type="button" class="mini" data-act="del">삭제</button>'+
+      /* v19 — 한 번 누르면 리뷰완료/미완료가 바뀐다(선택사항, 입금과 무관) */
+      '<button type="button" class="toggle revdone'+(r.reviewDone?' on':'')+'" data-act="revdone" aria-pressed="'+(r.reviewDone?'true':'false')+'">'+
+        (r.reviewDone?'✓ 리뷰완료됨':'✍️ 리뷰완료')+
+      '</button>'+
+      '<span class="rev-acts">'+
+        (paid?'<span class="stamp'+pop+'">입금</span>':'')+
+        '<button type="button" class="mini" data-act="edit">수정</button>'+
+        '<button type="button" class="mini" data-act="del">삭제</button>'+
+      '</span>'+
     '</div>'+
   '</article>';
 }
@@ -2703,6 +2734,12 @@ $('#ledger-list').addEventListener('click',function(e){
     if(!changed)return;
     afterDataChange();
     toast(changed.status==='paid'?(changed.name+' 입금완료 · 입금일 '+shortDate(changed.paid_date)):(changed.name+' 미입금으로 되돌렸어요'));
+  }else if(act==='revdone'){
+    /* v19 — 리뷰완료/미완료 토글 */
+    var ch=setReviewDone(r.id);
+    if(!ch)return;
+    afterDataChange();
+    toast((ch.name||'리뷰')+(ch.reviewDone?' 리뷰완료로 표시했어요 · 마감에서 빼요':' 리뷰미완료로 되돌렸어요'));
   }else if(act==='edit'){
     openSheet('review',r);
   }else if(act==='del'){
@@ -2837,6 +2874,18 @@ $('#flt-date').addEventListener('change',function(e){
   if(t.id==='flt-year'){S.fyear=t.value||'전체';S.period='all';renderFilters();renderLedger();}
   else if(t.id==='flt-month'){S.fmonth=t.value||'전체';S.period='all';renderDateRow();renderPeriodRow();renderLedger();}
 });
+
+/* v19 — 리뷰완료 표시 바꾸기. 입금 상태와는 따로 움직인다(리뷰 완료·미입금도 있다) */
+function setReviewDone(id,on){
+  var r=reviews.filter(function(x){return x.id===id;})[0];
+  if(!r)return null;
+  var was=!!r.reviewDone;
+  var want=(on===null||on===undefined)?!was:!!on;
+  if(want===was)return r;
+  r.reviewDone=want;
+  saveRev(normRev(r));
+  return r;
+}
 
 /* 입금 상태 바꾸기: 체크하면 입금일을 오늘로(비어 있을 때만), 미입금으로 돌리면 입금일을 지운다 */
 function setPaid(id,on){
@@ -3224,6 +3273,7 @@ function draftSnapshot(){
     d.name=$('#f-name').value;d.unit=$('#f-unit').value;d.qty=$('#f-qty').value;
     d.extra=$('#f-extra').value;d.date=$('#f-date').value;d.deadline=$('#f-deadline').value;
     d.due=$('#f-due').value;d.paid=$('#f-paid').value;d.paidchk=$('#f-paidchk').checked;d.dep=$('#f-depositor').value;
+    d.rdone=$('#f-revdonechk').checked;
     d.memo=$('#f-memo').value;d.group=formRev.group;d.accounts=(formRev.accounts||[]).slice();d.ship=formRev.ship;
     d.cat=formRevCat||'';
   }else if(formType==='side'){
@@ -3318,6 +3368,7 @@ function applyDraft(){
     if(d.dep!=null)$('#f-depositor').value=d.dep;
     $('#f-paidchk').checked=!!d.paidchk;
     if(d.paidchk&&d.paid)$('#f-paid').value=d.paid;
+    $('#f-revdonechk').checked=!!d.rdone;
     formRev.group=d.group||'';
     formRev.accounts=accountArray(d.accounts||d.account||[]);
     formRev.ship=d.ship||'실배송';
@@ -3556,6 +3607,7 @@ function resetFormFields(){
   });
   var q=$('#f-qty');if(q)q.value=1;
   var c=$('#f-paidchk');if(c)c.checked=false;
+  var rc=$('#f-revdonechk');if(rc)rc.checked=false;
 }
 function openSheet(mode,item){
   editId=null;editKey=null;editKind=null;
@@ -3589,6 +3641,7 @@ function openSheet(mode,item){
     var paid=!!(r&&r.status==='paid');
     $('#f-paidchk').checked=paid;
     $('#f-paid').value=paid&&r.paid_date?r.paid_date:'';
+    $('#f-revdonechk').checked=!!(r&&r.reviewDone);
     $('#f-depositor').value=r?(r.depositor||''):'';
     updateCalc();
   }else if(t==='side'){
@@ -3718,6 +3771,7 @@ function submitReview(){
     photos:formPhotos.slice(),
     createdAt:(prev&&Number(prev.createdAt))||0,
     status:paidChk?'paid':'unpaid',
+    reviewDone:$('#f-revdonechk').checked,
     /* 계정별 부분입금 기록은 수정으로 지워지지 않게 그대로 살린다 */
     paid_accounts:paidChk?(formRev.accounts||[]).slice():(prev?paidAccountList(prev):[]),
     paid_amount:paidChk?(unit*qty):(prev?(Number(prev.paid_amount)||0):0)
@@ -4656,7 +4710,8 @@ $('#cal-day').addEventListener('click',function(e){
 /* ---------- schedule ---------- */
 function renderSchedule(){
   var unpaid=reviews.filter(function(r){return r.status!=='paid';});
-  var dl=unpaid.filter(function(r){return r.deadline;}).sort(function(a,b){return dday(a.deadline)-dday(b.deadline);});
+  /* v19 — 리뷰완료로 체크한 건은 마감 목록에서 뺀다(아직 안 쓴 리뷰만 남긴다) */
+  var dl=unpaid.filter(function(r){return r.deadline&&!r.reviewDone;}).sort(function(a,b){return dday(a.deadline)-dday(b.deadline);});
   var dlSoon=dl.filter(function(r){return dday(r.deadline)>=0;});
   var dlPast=dl.filter(function(r){return dday(r.deadline)<0;}).slice().reverse();
   var incoming=unpaid.filter(function(r){return r.dueDate;}).sort(function(a,b){return a.dueDate.localeCompare(b.dueDate);});
@@ -4677,7 +4732,7 @@ function renderSchedule(){
   }
   var dHtml='<div class="sec-title">리뷰 마감 <b>'+dlSoon.length+'건</b></div>';
   if(!dl.length){
-    dHtml+='<div class="match-none">마감일이 적힌 리뷰가 없어요. 리뷰를 추가하면 구매일+4일로 자동으로 잡혀요.</div>';
+    dHtml+='<div class="match-none">마감일이 적힌 리뷰가 없어요. 리뷰를 추가하면 구매일+4일로 자동으로 잡혀요. (리뷰완료로 체크한 건은 여기서 빠져요.)</div>';
   }else{
     dHtml+=dlSoon.length?dlSoon.slice(0,30).map(dlRow).join(''):'<div class="match-none">곧 마감인 리뷰는 없어요.</div>';
     if(dlPast.length){
@@ -6142,7 +6197,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v18</b> · 2026-12-13 — 위쪽 맨 오른쪽 <b>선택삭제</b> 버튼을 누르면 장부 카드를 여러 개 골라 한 번에 지울 수 있어요. 고른 뒤 <b>N건 삭제</b>를 누르면 확인 창이 한 번 떠요. (v17의 최근 올린 캡처 제거, v16의 1원 단위·오른쪽 정렬은 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v19</b> · 2026-12-13 — 리뷰 카드의 <b>✍️ 리뷰완료</b> 버튼을 누르면 그 건이 리뷰완료(민트)로 바뀌고, 필터의 <b>리뷰</b> 줄에서 <b>리뷰완료</b>·<b>리뷰미완료</b>만 골라 볼 수 있어요. 리뷰완료로 체크한 건은 마감 임박에서 빠져요. (v18의 선택삭제, v16의 1원 단위·오른쪽 정렬은 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
