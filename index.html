@@ -1268,7 +1268,7 @@ function paintTheme(id,mode){
         <label class="f"><span class="fl">추가 리뷰비 <em>이 건 전체 금액 · 순수익에 들어가요 · 빠른 입력은 1000+1</em></span><input id="f-extra" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
         <div class="row2">
           <label class="f"><span class="fl">구매일</span><input id="f-date" type="date"></label>
-          <label class="f"><span class="fl">리뷰 마감일 <em>구매일+4일 자동</em></span><input id="f-deadline" type="date"></label>
+          <label class="f"><span class="fl">리뷰 마감일 <em>구매일+5일 자동</em></span><input id="f-deadline" type="date"></label>
         </div>
         <div class="f"><span class="fl">리뷰 작성 완료 <em>선택 · 체크하면 마감 임박에서 빼요</em></span>
           <div class="paid-row">
@@ -2127,9 +2127,10 @@ function saveEntry(e){
 function delEntry(e){store.del(entryKey(e));loadAll();}
 function saveOut(o){store.set('out_'+o.id,JSON.stringify(o));loadAll();}
 
-/* ---------- 리뷰 마감일 = 구매일 + 4일 ---------- */
-var DUE_DAYS=4;
+/* ---------- 리뷰 마감일(리뷰 기한) = 구매일 + 5일 — v25 ---------- */
+var DUE_DAYS=5;
 var DUE_FLAG='due_default_v1';
+var DUE5_FLAG='due_default_5_v1';
 function addDaysISO(iso,days){
   var ms=parseISO(iso);
   if(isNaN(ms))return '';
@@ -2148,6 +2149,25 @@ function applyDueDefault(){
     store.set(k,JSON.stringify(r));
   });
   store.set(DUE_FLAG,'1');
+}
+/* v25 — 예전엔 자동 마감일이 구매일+4일이었다. 그때 자동으로 들어간 값(구매일+4일)만
+   구매일+5일로 한 번 옮긴다. 사용자가 직접 고른 다른 날짜·빈 마감일은 건드리지 않는다. */
+function applyDue5(){
+  if(store.get(DUE5_FLAG))return 0;
+  var n=0;
+  lsAll('rev_').forEach(function(k){
+    var r=readJSON(k);
+    if(!r||typeof r!=='object')return;
+    if(!r.date||!r.deadline)return;
+    if(String(r.deadline)!==addDaysISO(r.date,4))return;   /* +4 자동값이 아니면 그대로 둔다 */
+    var next=addDaysISO(r.date,DUE_DAYS);
+    if(!next)return;
+    r.deadline=next;                                       /* 마감일만 바꾸고 나머지는 보존 */
+    store.set(k,JSON.stringify(r));
+    n++;
+  });
+  store.set(DUE5_FLAG,'1');
+  return n;
 }
 var deadlineTouched=false;
 
@@ -4566,10 +4586,17 @@ function setFormType(k){
   var editing=!!(editId||editKey);
   if(k==='expense')renderRecurForm();
   var bulkBox=$('#bulk-box');
-  if(bulkBox)bulkBox.hidden=editing||!(k==='review'||k==='expense');
-  if(k==='review'||k==='expense'){
-    BULK.sheet.type=(k==='expense'?'expense':'review');
+  if(bulkBox)bulkBox.hidden=editing||!(k==='review'||k==='expense'||k==='side');   /* v25 — 수입도 여러 줄 */
+  if(k==='review'||k==='expense'||k==='side'){
+    BULK.sheet.type=(k==='expense'?'expense':(k==='side'?'side':'review'));
     bulkRenderTypes('sheet');
+    /* v25 — 유형을 바꿔도 붙여넣은 글과 미리보기가 그대로 남는다.
+       (미리보기 줄을 손봤으면 그대로 두고 다시 그리기만, 아직 안 나눠 봤으면 지금 유형으로 나눠 본다) */
+    var bta=$('#bulk-text'),bbody=$('#bulk-body');
+    if(bta&&bbody&&!bbody.hidden&&String(bta.value||'').trim()){
+      if(BULK.sheet.items&&BULK.sheet.items.length)bulkRender('sheet');
+      else bulkParse('sheet');
+    }
   }
   $('#sheet-title').textContent=typeLabel(k)+(editing?' 수정':' 추가');
   $('#f-submit').textContent=editing?'수정 저장':'저장';
@@ -4621,7 +4648,7 @@ function openSheet(mode,item){
     $('#f-extra').value=r&&r.extraFee?moneyText(r.extraFee):'';
     var fDate=(r&&r.date)?r.date:todayISO();
     $('#f-date').value=fDate;
-    /* 기존 마감일이 '구매일+4일' 그대로면 자동값으로 보고 구매일을 따라가게 한다 */
+    /* 기존 마감일이 '구매일+5일' 그대로면 자동값으로 보고 구매일을 따라가게 한다 */
     deadlineTouched=!!(r&&r.deadline&&r.deadline!==addDaysISO(r.date,DUE_DAYS));
     $('#f-deadline').value=(r&&r.deadline)?r.deadline:(fDate?addDaysISO(fDate,DUE_DAYS):'');
     $('#f-due').value=r?r.dueDate:'';
@@ -4698,7 +4725,7 @@ $('#sheet').addEventListener('click',function(e){
 $('#f-unit').addEventListener('input',updateCalc);
 $('#f-extra').addEventListener('input',updateCalc);   /* v16 — 리뷰비까지 더한 합계 */
 $('#f-qty').addEventListener('input',function(){updateCalc();fillAccountChips();});
-/* 구매일을 고르면 마감일을 구매일+4일로 따라가게 (사용자가 마감일을 직접 고친 뒤에는 건드리지 않음) */
+/* 구매일을 고르면 마감일을 구매일+5일로 따라가게 (사용자가 마감일을 직접 고친 뒤에는 건드리지 않음) */
 function syncDeadlineFromDate(){
   if(deadlineTouched)return;
   var d=$('#f-date').value;
@@ -5755,7 +5782,7 @@ function renderSchedule(){
   }
   var dHtml='<div class="sec-title">리뷰 마감 <b>'+dlSoon.length+'건</b></div>';
   if(!dl.length){
-    dHtml+='<div class="match-none">마감일이 적힌 리뷰가 없어요. 리뷰를 추가하면 구매일+4일로 자동으로 잡혀요. (리뷰완료로 체크한 건은 여기서 빠져요.)</div>';
+    dHtml+='<div class="match-none">마감일이 적힌 리뷰가 없어요. 리뷰를 추가하면 구매일+5일로 자동으로 잡혀요. (리뷰완료로 체크한 건은 여기서 빠져요.)</div>';
   }else{
     dHtml+=dlSoon.length?dlSoon.slice(0,30).map(dlRow).join(''):'<div class="match-none">곧 마감인 리뷰는 없어요.</div>';
     if(dlPast.length){
@@ -6647,7 +6674,7 @@ function bulkEl(which,key){
   var ui=bulkUI(which),sel=ui[key];
   return sel?$(sel):null;
 }
-function bulkTypeName(t){return t==='expense'?'생활비':'리뷰 선결제';}
+function bulkTypeName(t){return t==='expense'?'생활비':(t==='side'?'수입':'리뷰 선결제');}
 /* 12.08 처럼 연도가 없는 날짜도 올해로 읽는다 */
 function bulkDate(v){
   var d=cleanDate(v);
@@ -6791,20 +6818,21 @@ function bulkMatchOf(it,type){
     });
     return hit?{label:'이미 장부에 있어요 · 리뷰 '+hit.name+' · '+won(total(hit))+' · '+shortDate(hit.date)}:null;
   }
+  var wantType=(type==='side'?'side':'expense');
   entries.forEach(function(e){
-    if(hit||e.type!=='expense')return;
+    if(hit||e.type!==wantType)return;
     if(it.amount&&Number(e.amount)!==it.amount)return;
     if(nm&&!nameLike(nm,normKey(e.title)))return;
     if(!nm&&!(it.date&&it.date===e.date))return;
     hit=e;
   });
-  return hit?{label:'이미 장부에 있어요 · 생활비 '+hit.title+' · '+won(hit.amount)+' · '+shortDate(hit.date)}:null;
+  return hit?{label:'이미 장부에 있어요 · '+(type==='side'?'수입':'생활비')+' '+hit.title+' · '+won(hit.amount)+' · '+shortDate(hit.date)}:null;
 }
 function bulkRenderTypes(which){
   var host=bulkEl(which,'types');
   if(!host)return;
   host.innerHTML='';
-  [['review','리뷰 선결제'],['expense','생활비']].forEach(function(p){
+  [['review','리뷰 선결제'],['expense','생활비'],['side','수입']].forEach(function(p){
     var b=document.createElement('button');
     b.type='button';
     b.className='chip'+(BULK[which].type===p[0]?' on':'');
@@ -6832,12 +6860,25 @@ function bulkCatRowHTML(it,i){
   return '<div class="chiprow wrap bulk-cats">'+chips+
     '<button type="button" class="chip more" data-addchip="expense" aria-label="생활비 카테고리 추가">＋</button></div>';
 }
+/* v25 — 수입 여러 줄: 줄마다 수입 분류(리뷰수입·기자단 등)를 고른다 */
+function bulkSideCatRowHTML(it,i){
+  var list=recentSort('income',incomeCats().slice());
+  var cur=String(it.cat==null?'':it.cat);
+  if(cur&&list.indexOf(cur)<0)list.push(cur);
+  if(!cur&&list.length)cur=list[0];
+  var chips=list.map(function(v){
+    return '<button type="button" class="chip'+(v===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(v)+'"'+
+      ' aria-pressed="'+(v===cur?'true':'false')+'">'+esc(v)+'</button>';
+  }).join('');
+  return '<div class="chiprow wrap bulk-cats">'+chips+
+    '<button type="button" class="chip more" data-addchip="income" aria-label="수입 항목 추가">＋</button></div>';
+}
 function bulkPreviewHTML(which){
   var st=BULK[which];
   var tn=bulkTypeName(st.type);
   var rows=st.items.map(function(it,i){
     var on=it.inc!==false;
-    var itType=(Number(it.extra)>0)?'review':st.type;   /* v15 — '+'가 붙은 줄은 리뷰 선결제 */
+    var itType=(Number(it.extra)>0&&st.type!=='side')?'review':st.type;   /* v15 — '+'가 붙은 줄은 리뷰 선결제 */
     var itTn=bulkTypeName(itType);
     var tag=it.match?('<span class="bulk-tag">'+(which==='match'?'장부에 있음 · 빼 둠':'장부에 비슷한 건 있음')+'</span>'):'<span class="bulk-tag new">새 '+itTn+'</span>';
     var why=it.match?('<p class="bulk-why">'+esc(it.match.label)+"</p>"):('<p class="bulk-why new">장부에 없는 건이라 새로 추가해요</p>');
@@ -6851,10 +6892,11 @@ function bulkPreviewHTML(which){
         '<input type="number" class="num" inputmode="numeric" min="1" step="1" data-bi-f="qty" value="'+(it.qty||1)+'" title="수량">'+
         '<input type="date" data-bi-f="date" value="'+esc(it.date||todayISO())+'">'+
       '</div>'+
-      (itType==='expense'?bulkCatRowHTML(it,i):'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      (itType==='expense'?bulkCatRowHTML(it,i):(itType==='side'?'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
+        bulkSideCatRowHTML(it,i)+'</div>':'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
         '<select data-bi-f="group">'+groupSelectHTML(it.group)+'</select>'+
-      '</div>')+
-      (itType==='expense'?bulkPayLineHTML(which,it):bulkExtraLineHTML(it))+
+      '</div>'))+
+      (itType==='expense'?bulkPayLineHTML(which,it):(itType==='side'?'':bulkExtraLineHTML(it)))+
       '<div class="bulk-meta">'+tag+why+'</div>'+
     '</div>';
   }).join('');
@@ -6882,7 +6924,7 @@ function bulkParse(which){
     return;
   }
   /* v15 — 모든 줄에 '+추가리뷰비'가 붙었으면 통째로 리뷰 선결제로 잡는다(섞인 줄이 있으면 그 줄만) */
-  if(st.type!=='review'&&items.every(function(it){return Number(it.extra)>0;})){
+  if(st.type==='expense'&&items.every(function(it){return Number(it.extra)>0;})){
     st.type='review';
     bulkRenderTypes(which);
   }
@@ -6890,7 +6932,7 @@ function bulkParse(which){
     it.match=bulkMatchOf(it,st.type);
     it.inc=!(which==='match'&&it.match);
     /* 생활비 줄은 그 줄이 고른 카테고리로 저장된다 — 처음에는 메인 폼에서 고른 카테고리에서 시작 */
-    it.cat=(st.type==='expense'&&which==='sheet')?(formCat||''):'';
+    it.cat=(which!=='sheet')?'':(st.type==='expense'?(formCat||''):(st.type==='side'?(it.cat||sideCat||'기타'):''));
   });
   st.items=items;
   bulkRender(which);
@@ -6910,7 +6952,7 @@ function bulkCommit(which){
     var name=String(it.name||'').trim();
     var amount=Number(it.amount)||0;
     var date=it.date||todayISO();
-    if(st.type==='review'||Number(it.extra)>0){
+    if(st.type==='review'||(st.type!=='side'&&Number(it.extra)>0)){
       var rec=normRev({
         id:genId('r'),date:date,name:name,unit:amount,qty:Math.max(1,Number(it.qty)||1),
         group:it.group||'',accounts:(it.accounts||[]).slice(),ship:'실배송',extraFee:Number(it.extra)||0,status:'unpaid',
@@ -6920,7 +6962,12 @@ function bulkCommit(which){
       /* v16 — 수량 2개 이상인데 계정이 없으면 등록 뒤에 계정을 고르게 한다 */
       if(Number(rec.qty)>=2&&!revAccounts(rec).length)acctNeed.push(rec.id);
     }else{
-      saveEntry({id:genId('e'),type:'expense',cat:String(it.cat==null?'':it.cat),title:name,amount:amount,payMethod:bulkPayOf(which,it),date:date,memo:it.memo||'',photos:[]});
+      /* v25 — 수입 줄은 수입 기록으로(분류·결제수단 없음) */
+      var isSide=(st.type==='side');
+      saveEntry({id:genId('e'),type:(isSide?'side':'expense'),
+        cat:String(isSide?(it.cat||sideCat||'기타'):(it.cat==null?'':it.cat)),
+        title:name,amount:amount,payMethod:(isSide?'':bulkPayOf(which,it)),
+        date:date,memo:it.memo||'',photos:[]});
     }
   });
   st.items=[];
@@ -7026,7 +7073,7 @@ if(bulkBody)bulkBody.addEventListener('keydown',function(e){
 var BK_FORMAT='review-ledger-backup';
 var BK_VERSION=1;
 var BK_PREFIXES=['rev_','side_','ent_','out_'];
-var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1','cards_v1','income_section_order_v1','theme_color_v1','theme_mode_v1'];   /* v23 — 카드 설정·현황 순서·테마 색·밝기 모드도 백업에 */
+var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','due_default_5_v1','planned_ack_v1','cards_v1','income_section_order_v1','theme_color_v1','theme_mode_v1'];   /* v23 — 카드 설정·현황 순서·테마 색·밝기 모드도 백업에 */
 var localBackup={exists:false,saved_at:'',counts:{},photos:0};
 var backupTimer=null;
 var underBkRestore=false;      /* 복원 중에는 자동 백업을 이중으로 걸지 않는다 */
@@ -7221,7 +7268,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v24</b> · 2026-12-13 — 추가·수정 창 <b>오른쪽 위</b>에 <b>취소 · 저장</b> 버튼이 생겼어요. 폼이 길어도 화면 위에 붙어 있어서 어디서든 바로 저장할 수 있고, 아래쪽 저장 버튼도 그대로 있어요. (v23 밝기 모드, v22 볼 항목·현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v25</b> · 2026-12-13 — 리뷰 마감일(리뷰 기한)을 <b>구매일 + 5일</b>로 잡아요. 마감임박은 그 리뷰 기한 기준 D-3부터예요. 예전에 자동으로 들어간 마감일(구매일+4일)은 한 번만 +5일로 맞추고, 직접 고른 마감일은 그대로 둬요. (v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -7535,6 +7582,8 @@ function bootApp(){
   try{
     seedOnce();
     applyDueDefault();
+    var due5=applyDue5();          /* v25 — 예전 +4일 자동 마감일을 +5일로 */
+    if(due5>0)setTimeout(function(){toast('리뷰 마감일 '+due5+'건을 구매일+5일 기준으로 맞췄어요');},900);
     loadAll();
     renderToday();
     renderSummary();
