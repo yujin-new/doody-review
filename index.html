@@ -2470,7 +2470,7 @@ function cmpGroups(scope,P){
 function cmpItemRowHTML(it,isWait,scope){
   var p=String(it.date||'').split('-');
   var dm=(p.length>=3&&p[1]&&p[2])?(Number(p[1])+'.'+p[2]):'—';
-  var sign=isWait?'':((scope==='expense'||scope==='pay')?'−':'+');
+  var sign=isWait?'':((scope==='expense'||scope==='pay')?'−':((scope==='none'||scope==='card')?'':'+'));
   return '<button class="bd-row'+(isWait?' wait':((scope==='expense'||scope==='pay')?' out':''))+'" type="button" data-bd-kind="'+it.kind+'" data-bd-id="'+esc(it.id)+'">'+
     '<span class="bd-date">'+dm+'</span>'+
     '<span class="bd-body"><span class="bd-name">'+esc(it.name)+'</span>'+
@@ -2795,11 +2795,11 @@ function dsPeriodText(P){
 function dsItemsHTML(items,scope,wait){
   var rows=(items||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amt-a.amt;});
   var h='<div class="bd-list">'+
-    (rows.length?rows.map(function(it){return cmpItemRowHTML(it,false,scope||'income');}).join(''):'<p class="bd-empty">이 기간엔 내역이 없어요.</p>')+
+    (rows.length?rows.map(function(it){return cmpItemRowHTML(it,false,scope||'none');}).join(''):'<p class="bd-empty">이 기간엔 내역이 없어요.</p>')+
   '</div>';
   if(wait&&wait.length){
     h+='<div class="ds-wait-h"><em>대기</em>아직 합계에 안 들어간 리뷰비 '+wait.length+'건</div>'+
-       '<div class="bd-list">'+wait.map(function(it){return cmpItemRowHTML(it,true,scope||'income');}).join('')+'</div>';
+       '<div class="bd-list">'+wait.map(function(it){return cmpItemRowHTML(it,true,scope||'none');}).join('')+'</div>';
   }
   return h;
 }
