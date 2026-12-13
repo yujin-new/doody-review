@@ -756,6 +756,30 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .inc-tilde{color:var(--muted);font-size:12px}
 .period-line{margin:0 2px 8px;font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:-.01em}
 .period-line:empty{display:none}
+/* v18 — 선택삭제(다중 선택 후 일괄 삭제)
+   헤더 맨 오른쪽 위 버튼 → 선택 모드. 카드마다 왼쪽 체크박스, 아래 고정 바에서 삭제. */
+.hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto;min-width:0}
+.seldel-btn{border:1px solid var(--rose);background:var(--rose);color:var(--on-rose);font:inherit;font-size:11px;font-weight:800;letter-spacing:-.03em;border-radius:999px;padding:7px 12px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(198,81,122,.24);-webkit-appearance:none;appearance:none}
+.seldel-btn:active{transform:scale(.97)}
+.seldel-btn.on{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
+body.selmode #add-rev{display:none}
+#ledger-list.selmode .rev,#ledger-list.selmode .ent{cursor:pointer;padding-left:42px}
+#ledger-list.selmode .rev.sel,#ledger-list.selmode .ent.sel{border-color:var(--rose);box-shadow:0 0 0 2px var(--rose-line),var(--shadow)}
+.selbox{position:absolute;left:12px;top:12px;width:21px;height:21px;border-radius:7px;border:1.5px solid var(--line2);background:var(--paper);color:transparent;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;line-height:1;z-index:2}
+.rev.sel>.selbox,.ent.sel>.selbox{background:var(--rose);border-color:var(--rose);color:var(--on-rose)}
+#ledger-list.selmode .rev-foot .toggle,#ledger-list.selmode .rev-foot .mini,#ledger-list.selmode .ent .icon-btn{pointer-events:none;opacity:.38}
+#ledger-list.selmode [data-zoom]{pointer-events:none;cursor:pointer}   /* 선택 중에는 사진 확대 대신 선택 */
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:46;display:flex;flex-direction:column;gap:7px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -10px 26px rgba(60,20,35,.16)}
+.selbar-row{display:flex;align-items:center;gap:7px;width:100%;max-width:760px;margin:0 auto;min-width:0}
+.selbar-n{flex:1 1 auto;min-width:0;font-size:12px;font-weight:800;color:var(--ink2);letter-spacing:-.02em}
+.selbar-n b{font-family:var(--mono);font-size:13.5px;color:var(--rose);margin-right:1px}
+.selbar-link{flex:0 0 auto;border:1px solid var(--line);background:var(--paper2);color:var(--ink2);font:inherit;font-size:11px;font-weight:800;border-radius:999px;padding:6px 10px;line-height:1.15;cursor:pointer;white-space:nowrap}
+.selbar-link:disabled{opacity:.42}
+.selbar-row .btn{flex:1 1 0;min-width:0;justify-content:center;text-align:center}
+.selbar-row .btn.del{background:var(--red);border-color:var(--red);color:#fff;font-weight:800}
+.selbar-row .btn.del:disabled{background:var(--line2);border-color:var(--line2);color:var(--muted);opacity:1}
+/* v18 — 알림 토스트가 한 줄로 보이도록(왼쪽 50% 기준이라 그동안 긴 문구는 좁게 접혔음) */
+.toast{width:max-content}
 </style>
 </head>
 <body>
@@ -766,7 +790,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
         <p class="eyebrow">PAYBACK LEDGER</p>
         <h1>리뷰 페이백 장부</h1>
       </div>
-      <div class="today num" id="today-label"></div>
+      <div class="hero-side">
+        <div class="today num" id="today-label"></div>
+        <button class="seldel-btn" id="seldel-btn" type="button" aria-pressed="false">🗑️ 선택삭제</button>
+      </div>
     </div>
     <div class="summary" id="summary"></div>
   </header>
@@ -915,6 +942,19 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 </div>
 
 <button class="fab" id="add-rev">+ 추가</button>
+
+<!-- v18 — 선택삭제: 선택 모드일 때만 아래에 붙는 고정 바 -->
+<div class="selbar" id="selbar" hidden>
+  <div class="selbar-row">
+    <span class="selbar-n" id="selbar-n"><b>0</b>건 선택</span>
+    <button type="button" class="selbar-link" id="selbar-all">전체 선택</button>
+    <button type="button" class="selbar-link" id="selbar-none" disabled>선택 해제</button>
+  </div>
+  <div class="selbar-row">
+    <button type="button" class="btn small ghost" id="selbar-cancel">취소</button>
+    <button type="button" class="btn small del" id="selbar-del" disabled>0건 삭제</button>
+  </div>
+</div>
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-bg" data-close="1"></div>
@@ -2205,12 +2245,15 @@ $('#summary').addEventListener('click',function(e){
 
 /* ---------- tabs ---------- */
 function showTab(t){
+  /* v18 — 다른 탭으로 옮기면 선택 모드를 깔끔하게 끈다 */
+  if(typeof SEL!=='undefined'&&SEL&&SEL.on&&t!=='ledger')exitSelect();
   S.tab=t;
   $$('.tab').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===t);});
   ['ledger','calendar','income','match','schedule'].forEach(function(k){
     $('#view-'+k).hidden=(k!==t);
   });
   $('#add-rev').hidden=(t!=='ledger'&&t!=='calendar');
+  var selBtn=$('#seldel-btn');if(selBtn)selBtn.hidden=(t!=='ledger');   /* v18 — 선택삭제는 리뷰 장부 탭에서만 */
   if(t==='income'){renderMonthSelect();renderIncome();}
   if(t==='schedule')renderSchedule();
   if(t==='calendar')renderCalendar();
@@ -2615,13 +2658,21 @@ function renderLedger(){
   if(!rows.length){
     host.innerHTML='<div class="empty"><b>조건에 맞는 내역이 없어요</b>필터를 풀거나 새 항목을 추가해 보세요.</div>';
     justStamped={};
+    applySelectionUI();   /* v18 — 선택 모드 표시(체크박스·고정 바) 유지 */
     return;
   }
   host.innerHTML=rows.map(function(x){return x.html;}).join('');
   justStamped={};
+  applySelectionUI();     /* v18 — 선택 모드면 카드마다 체크박스와 선택 표시를 다시 그린다 */
 }
 
 $('#ledger-list').addEventListener('click',function(e){
+  /* v18 — 선택 모드에서는 카드를 누르면 선택/해제만 하고 수정·삭제·입금 버튼은 막는다 */
+  if(SEL.on){
+    var sc=e.target.closest('.rev,[data-eid]');
+    if(sc){e.preventDefault();toggleSelCard(sc);}
+    return;
+  }
   var eb=e.target.closest('[data-eact]');
   if(eb){
     var row=eb.closest('[data-eid]');
@@ -2663,7 +2714,122 @@ $('#ledger-list').addEventListener('click',function(e){
   }
 });
 
-$('#q').addEventListener('input',function(e){S.q=e.target.value;renderLedger();});
+/* ---------- v18 — 선택삭제(다중 선택 후 일괄 삭제) ----------
+   신유진 님 요청(2026-12-13): "선택해서 목록 삭제하는 버튼도 만들어줘" · "맨 오른쪽 상단에 선택삭제 버튼으로!"
+   - 위쪽 맨 오른쪽 '선택삭제' → 선택 모드. 필터된 카드(리뷰·생활비·수입)마다 왼쪽 체크박스.
+   - 카드를 누르면 선택/해제, 아래 고정 바에서 전체 선택·선택 해제·N건 삭제·취소.
+   - 삭제는 확인 창 한 번을 거치고, 지운 뒤 달력·현황·요약이 바로 다시 그려진다. */
+var SEL={on:false,ids:{}};
+function selKey(el){
+  if(!el||!el.getAttribute)return '';
+  if(el.hasAttribute('data-id'))return 'r:'+el.getAttribute('data-id');
+  if(el.hasAttribute('data-eid'))return 'e:'+el.getAttribute('data-eid');
+  return '';
+}
+function selCards(){return $$('#ledger-list [data-id],#ledger-list [data-eid]');}
+function selCount(){return Object.keys(SEL.ids).length;}
+function updateSelBar(){
+  var n=selCount();
+  var total=selCards().length;
+  var bn=$('#selbar-n');if(bn)bn.innerHTML='<b>'+n+'</b>건 선택';
+  var bd=$('#selbar-del');if(bd){bd.textContent=n+'건 삭제';bd.disabled=(n===0);}
+  var ba=$('#selbar-all');if(ba)ba.disabled=(total===0||n>=total);
+  var bno=$('#selbar-none');if(bno)bno.disabled=(n===0);
+}
+function applySelectionUI(){
+  var host=$('#ledger-list');
+  if(!host)return;
+  host.classList.toggle('selmode',!!SEL.on);
+  document.body.classList.toggle('selmode',!!SEL.on);
+  var bar=$('#selbar');if(bar)bar.hidden=!SEL.on;
+  var btn=$('#seldel-btn');
+  if(btn){
+    btn.classList.toggle('on',!!SEL.on);
+    btn.textContent=SEL.on?'✓ 선택 중':'🗑️ 선택삭제';
+    btn.setAttribute('aria-pressed',SEL.on?'true':'false');
+  }
+  if(!SEL.on)return;
+  var seen={};
+  selCards().forEach(function(el){
+    var k=selKey(el);
+    if(!k)return;
+    seen[k]=1;
+    var first=el.firstElementChild;
+    if(!(first&&first.classList&&first.classList.contains('selbox'))){
+      el.insertAdjacentHTML('afterbegin','<span class="selbox" aria-hidden="true">✓</span>');
+    }
+    el.classList.toggle('sel',!!SEL.ids[k]);
+  });
+  /* 필터·검색으로 목록에서 빠진 항목은 선택에서도 뺀다 */
+  Object.keys(SEL.ids).forEach(function(k){if(!seen[k])delete SEL.ids[k];});
+  updateSelBar();
+}
+function enterSelect(){
+  if(SEL.on)return;
+  SEL.on=true;SEL.ids={};
+  renderLedger();
+  applySelectionUI();
+  toast('지울 항목을 눌러 선택하세요');
+}
+function exitSelect(){
+  var was=SEL.on;
+  SEL.on=false;SEL.ids={};
+  renderLedger();
+  applySelectionUI();
+  if(was&&$('#seldel-btn'))$('#seldel-btn').focus({preventScroll:true});
+}
+function toggleSelCard(el){
+  var k=selKey(el);
+  if(!k)return;
+  if(SEL.ids[k])delete SEL.ids[k];else SEL.ids[k]=1;
+  el.classList.toggle('sel',!!SEL.ids[k]);
+  updateSelBar();
+}
+function selectAllCards(on){
+  selCards().forEach(function(el){
+    var k=selKey(el);
+    if(!k)return;
+    if(on)SEL.ids[k]=1;else delete SEL.ids[k];
+    el.classList.toggle('sel',!!on);
+  });
+  updateSelBar();
+}
+function deleteSelected(){
+  var keys=Object.keys(SEL.ids);
+  if(!keys.length){toast('삭제할 항목을 먼저 선택해 주세요');return;}
+  var n=keys.length;
+  askDialog('선택한 '+n+'건을 삭제할까요? 되돌릴 수 없어요.','삭제').then(function(ok){
+    if(!ok)return;
+    var done=0;
+    keys.forEach(function(k){
+      if(k.indexOf('r:')===0){
+        store.del('rev_'+k.slice(2));done++;
+      }else{
+        var id=k.slice(2);
+        var e=entries.filter(function(x){return String(x.id)===id;})[0];
+        if(e){store.del(entryKey(e));done++;}
+      }
+    });
+    SEL.on=false;SEL.ids={};
+    loadAll();
+    afterDataChange();
+    applySelectionUI();
+    toast(done+'건 삭제했어요');
+  });
+}
+(function(){
+  var b=$('#seldel-btn');
+  if(b)b.addEventListener('click',function(){if(SEL.on)exitSelect();else enterSelect();});
+  var a=$('#selbar-all');if(a)a.addEventListener('click',function(){selectAllCards(true);});
+  var no=$('#selbar-none');if(no)no.addEventListener('click',function(){selectAllCards(false);});
+  var c=$('#selbar-cancel');if(c)c.addEventListener('click',function(){exitSelect();toast('선택을 취소했어요');});
+  var d=$('#selbar-del');if(d)d.addEventListener('click',deleteSelected);
+})();
+
+$('#q').addEventListener('input',function(e){
+  if(SEL.on)exitSelect();   /* v18 — 검색어를 바꾸면 선택을 비운다 */
+  S.q=e.target.value;renderLedger();
+});
 $('#sort').addEventListener('change',function(e){S.sort=e.target.value;renderLedger();});
 $('#flt-date').addEventListener('change',function(e){
   var t=e.target;
@@ -5976,7 +6142,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v17</b> · 2026-12-12 — 메인 화면 위에 자동으로 뜨던 <b>최근 올린 캡처</b> 칸을 없앴어요. 사진은 장부 항목 카드에서 그대로 보고 지울 수 있어요. (v16의 1원 단위 금액·오른쪽 정렬·기간 선택·계정별 입금은 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v18</b> · 2026-12-13 — 위쪽 맨 오른쪽 <b>선택삭제</b> 버튼을 누르면 장부 카드를 여러 개 골라 한 번에 지울 수 있어요. 고른 뒤 <b>N건 삭제</b>를 누르면 확인 창이 한 번 떠요. (v17의 최근 올린 캡처 제거, v16의 1원 단위·오른쪽 정렬은 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
