@@ -27,6 +27,7 @@
   --mint:#0f8a5f; --mint-bg:#e7f7ef; --mint-line:#b7e6cf; --mint-2:#0b6b4a;
   --shadow:0 10px 24px rgba(198,81,122,.08);
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --search-bg:#fff4f8; --search-bg-focus:#fff0f5; --search-line:#eba9bf; --search-ring:rgba(191,76,115,.16);
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -39,6 +40,7 @@
     --slate:#b7a6c4; --slate-bg:#251f2b;
     --mint:#5fd3a3; --mint-bg:#122a20; --mint-line:#28563f; --mint-2:#8ee7bd;
     --shadow:0 10px 24px rgba(0,0,0,.38);
+    --search-bg:#2b1c23; --search-bg-focus:#34202a; --search-line:#7a4257; --search-ring:rgba(255,143,176,.20);
   }
 }
 [hidden]{display:none!important}
@@ -137,9 +139,12 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 
 /* search + filters */
-.search{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:10px;min-width:0}
-.search svg{flex:0 0 auto;width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2}
+/* v21 — 첫 화면 검색창을 배경과 섞이지 않게(연한 핑크 틴트 + 또렷한 테두리, 누르면 더 진하게) */
+.search{display:flex;align-items:center;gap:8px;background:var(--search-bg);border:1.5px solid var(--search-line);border-radius:12px;padding:9px 12px;margin-bottom:10px;min-width:0;box-shadow:0 2px 10px rgba(191,76,115,.10);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.search:focus-within{border-color:var(--rose);background:var(--search-bg-focus);box-shadow:0 0 0 3px var(--search-ring)}
+.search svg{flex:0 0 auto;width:15px;height:15px;stroke:var(--rose);fill:none;stroke-width:2.2}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none;padding:1px 0}
+.search input::placeholder{color:var(--rose);opacity:.72;font-weight:700}
 .filters{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;min-width:0}
 .chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:1px 0;align-items:center}
 .chiprow::-webkit-scrollbar{display:none}
@@ -720,6 +725,51 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .bulk-pay-t{font-size:10px;font-weight:700;color:var(--muted)}
 #qbulk-pay-row{margin-top:7px}
 #qbulk-pay-row .fl{font-size:10.5px}
+/* ---------- v21 — 매주 일요일 저녁 백업 알림 팝업 ---------- */
+.bkprompt .dialog-box{max-width:340px}
+.bkprompt .bp-title{margin:0 0 8px;font-size:15px;font-weight:800;letter-spacing:-.02em}
+.bkprompt .bp-text{margin:0 0 14px;font-size:12.5px;line-height:1.6;color:var(--ink2)}
+.bkprompt .bp-text b{color:var(--ink);font-weight:800}
+.bkprompt .bp-acts{display:flex;flex-direction:column;gap:7px}
+.bkprompt .bp-acts .btn{width:100%}
+/* ---------- v21 — 💳 카드 실적 현황 · 카드 고르는 칩 · 카드 관리 시트 ---------- */
+.cardx .cs-list{display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.cs{border:1px solid var(--line2);border-radius:12px;padding:9px 10px 8px;background:var(--paper2);min-width:0}
+.cs-top{display:flex;align-items:center;gap:6px;min-width:0}
+.cs-dot{flex:0 0 auto;width:9px;height:9px;border-radius:999px;background:var(--rose)}
+.cs-name{font-size:12.5px;font-weight:800;letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-badge{flex:0 0 auto;margin-left:auto;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;letter-spacing:-.02em;white-space:nowrap}
+.cs-badge.ok{background:var(--mint-bg);color:var(--mint);border:1px solid var(--mint-line)}
+.cs-badge.bad{background:var(--rose-soft);color:var(--rose);border:1px solid var(--rose-line)}
+.cs-per{font-size:10.5px;color:var(--muted);margin-top:2px;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs-bar{height:8px;border-radius:999px;background:var(--line2);overflow:hidden;margin:7px 0 5px}
+.cs-fill{display:block;height:100%;border-radius:999px;background:var(--rose);transition:width .3s ease}
+.cs-nums{display:flex;align-items:baseline;gap:7px;min-width:0}
+.cs-pct{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink2)}
+.cs-amt{flex:1;text-align:right;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-cnt{font-size:10px;color:var(--muted);margin-top:3px;text-align:right}
+.cs-empty b{color:var(--ink2)}
+.card-hint{margin:6px 1px 0;font-size:10.5px;color:var(--muted);line-height:1.55;word-break:keep-all}
+.linkbtn{border:0;background:none;color:var(--rose);font:inherit;font-weight:800;padding:0;text-decoration:underline;cursor:pointer}
+.tag.cardtag{display:inline-flex;align-items:center;gap:4px;background:var(--rose-soft);border-color:var(--rose-line);color:var(--rose)}
+.tag.cardtag .tdot{width:6px;height:6px;border-radius:999px;flex:0 0 auto}
+.cd-list{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.cd-row{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--paper2);border-radius:11px;padding:7px 8px;min-width:0}
+.cd-dot{flex:0 0 auto;width:9px;height:9px;border-radius:999px}
+.cd-main{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.cd-main b{font-size:12px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-meta{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-target{flex:0 0 auto;font-size:11.5px;font-weight:700;color:var(--ink2)}
+.cd-form{border-top:1px solid var(--line2);padding-top:11px}
+.cd-fh{font-size:12.5px;font-weight:800;margin:0 1px 9px;letter-spacing:-.02em}
+.cd-cycle,.cd-custom{display:flex;align-items:center;gap:6px;margin:0 1px 9px;font-size:11.5px;color:var(--ink2);flex-wrap:wrap}
+.cd-cycle input{width:66px}
+.cd-custom input{flex:1;min-width:0}
+.cd-swatches{display:flex;gap:7px;flex-wrap:wrap}
+.cd-sw{width:26px;height:26px;border-radius:999px;border:2px solid transparent;padding:0;cursor:pointer;box-shadow:inset 0 0 0 2px var(--paper)}
+.cd-sw.on{border-color:var(--ink);transform:scale(1.08)}
+.cd-acts{display:flex;gap:8px;margin-top:12px}
+.cd-acts .btn{flex:1}
 .cmp-card.pay-card{margin-top:-4px}
 /* v15 — 리뷰 줄의 추가리뷰비(+1 → 1,000원) */
 .bulk-exline{margin-top:6px}
@@ -911,6 +961,7 @@ body.selmode #add-rev{display:none}
       </div>
       <p class="period-line" id="inc-range-line"></p>
       <div id="income-hero"></div>
+      <div id="card-status"></div>
       <div id="composition"></div>
       <div id="point-card"></div>
       <div class="view-head sub">
@@ -997,6 +1048,7 @@ body.selmode #add-rev{display:none}
       <div class="fg" data-for="expense">
         <div class="f"><span class="fl">카테고리 <em>식비·교통비 등 · ＋로 직접 추가</em></span><div class="chiprow wrap" id="g-cats"></div></div>
         <div class="f"><span class="fl">결제수단 <em>현금·카드·포인트 — 다시 누르면 해제</em></span><div class="chiprow" id="g-pays"></div></div>
+        <div class="f"><span class="fl">카드 <em>선택 · 고르면 결제수단이 카드로 바뀌어요</em></span><div class="chiprow wrap" id="g-cards"></div><p class="card-hint" id="g-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="linkbtn" data-cardopen="1">카드 등록</button>에서 실적을 먼저 넣어 두세요.</p></div>
         <label class="f"><span class="fl">항목명</span><input id="g-title" type="text" placeholder="예) 장보기" autocomplete="off"></label>
         <div class="row2">
           <label class="f"><span class="fl">금액</span><input id="g-amount" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
@@ -1060,6 +1112,7 @@ body.selmode #add-rev{display:none}
         <div class="f"><span class="fl">단톡방</span><div class="chiprow" id="f-groups"></div></div>
         <div class="f"><span class="fl">카테고리 <em>뷰티·식품 등 · ＋로 직접 추가</em></span><div class="chiprow wrap" id="f-revcats"></div></div>
         <div class="f"><span class="fl">계정</span><div class="chiprow" id="f-accounts"></div><span class="ph-status" id="f-acct-hint" hidden></span></div>
+        <div class="f"><span class="fl">카드 <em>선택 · 고르면 이 카드 실적에 더해져요</em></span><div class="chiprow wrap" id="f-cards"></div><p class="card-hint" id="f-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="linkbtn" data-cardopen="1">카드 등록</button>에서 실적을 먼저 넣어 두세요.</p></div>
         <div class="f"><span class="fl">배송</span><div class="chiprow" id="f-ships"></div></div>
         <label class="f"><span class="fl">메모</span><input id="f-memo" type="text" placeholder="예) 리뷰비 2,000원 약속" autocomplete="off"></label>
       </div>
@@ -1090,6 +1143,19 @@ body.selmode #add-rev{display:none}
     </div>
     <p class="hint" style="margin:0 2px 12px">단톡·계정·배송·수입 항목 목록을 직접 고칠 수 있어요. 추가하거나 ✕로 빼면 필터랑 추가 폼에 바로 반영돼요.</p>
     <div id="tag-body"></div>
+  </div>
+</div>
+
+<div class="sheet" id="card-sheet" hidden>
+  <div class="sheet-bg" data-cdclose="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <h2 id="card-title">카드 실적 관리</h2>
+      <button class="x" type="button" data-cdclose="1" aria-label="닫기">✕</button>
+    </div>
+    <p class="hint" style="margin:0 2px 12px">카드마다 <b>목표 실적 금액</b>과 <b>실적 기간</b>을 넣어 두면, 생활비·리뷰 선결제에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</p>
+    <div id="card-body"></div>
   </div>
 </div>
 
@@ -1140,6 +1206,18 @@ body.selmode #add-rev{display:none}
   </div>
 </div>
 
+<div class="dialog bkprompt" id="backup-prompt" hidden>
+  <div class="dialog-bg" id="bp-bg"></div>
+  <div class="dialog-box">
+    <p class="bp-title">💾 이번 주 데이터 백업하기</p>
+    <p class="bp-text" id="bp-text"></p>
+    <div class="bp-acts">
+      <button class="btn solid" id="bp-save" type="button">💾 지금 바로 백업 저장하기</button>
+      <button class="btn ghost" id="bp-later" type="button">나중에 하기</button>
+    </div>
+  </div>
+</div>
+
 <div class="qban" id="quick-banner" role="status" aria-live="polite"></div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1173,6 +1251,8 @@ var TAG_KINDS=['group','account','ship','income','expense','reviewcat'];
 var UNC='미분류';
 var SEED_FLAG='ledger_seeded_v2';
 var TAGS_KEY='custom_tags_v1';
+var CARDS_KEY='cards_v1';        /* v21 — 카드 실적 설정 목록 */
+var CARD_COLORS=['#e4577f','#5b8def','#2fa77a','#e39a2b','#8b6cd6','#d9633f'];
 /* 저장된 type 은 side/salary 그대로 읽고, 화면에서는 둘 다 ‘수입’으로 보여 준다 */
 var TYPES=[
   {k:'review',label:'리뷰 선결제',short:'리뷰'},
@@ -1241,7 +1321,8 @@ function renderPayChips(){
     b.setAttribute('aria-pressed',formPay===p?'true':'false');
     b.addEventListener('click',function(){
       formPay=(formPay===p?'':p);
-      renderPayChips();
+      if(formPay&&formPay!=='카드')formCard='';   /* v21 — 현금·포인트로 바꾸면 카드 선택을 푼다 */
+      renderPayChips();renderCardChips();
       saveDraftSoon();
     });
     host.appendChild(b);
@@ -1678,7 +1759,7 @@ function afterTagChange(){
 }
 
 /* ---------- model ---------- */
-var reviews=[], entries=[], outs=[];
+var reviews=[], entries=[], outs=[], cards=[];
 var justStamped={};
 var S={tab:'ledger',type:'all',q:'',status:'전체',rev:'전체',group:'전체',account:'전체',ship:'전체',sort:'new',fyear:'전체',fmonth:'전체',period:'all',pfrom:'',pto:'',month:curMonth(),incomeOpen:{},pointOpen:false,cmpOpen:{}};
 
@@ -1768,7 +1849,9 @@ function normRev(r){
     depositor:String(r.depositor==null?'':r.depositor).trim().slice(0,40),
     /* 기록한 시각(ms) — 정렬 '최근기록건'이 쓴다. 예전 기록은 0으로 남는다 */
     createdAt:Number(r.createdAt)||0,
-    photos:photoNames(r.photos)
+    photos:photoNames(r.photos),
+    /* v21 — 이 건을 산 카드(선택). 없는 예전 기록·백업은 빈 값으로 읽는다 */
+    cardId:String(r.cardId==null?'':r.cardId).slice(0,40)
   };
 }
 function normEntry(e){
@@ -1796,6 +1879,8 @@ function normEntry(e){
     recurDone:String(e.recurDone||'').slice(0,10),
     /* 기록한 시각(ms) — 정렬 '최근기록건'이 쓴다 */
     createdAt:Number(e.createdAt)||0,
+    /* v21 — 이 지출에 쓴 카드(선택, 생활비만) */
+    cardId:String(e.cardId==null?'':e.cardId).slice(0,40),
     _k:e._k||''
   };
 }
@@ -1805,6 +1890,7 @@ function normOut(o){
     done:String(o.done||'').slice(0,10)};
 }
 function loadAll(){
+  loadCards();                       /* v21 — 기록보다 먼저 카드 목록을 읽어 cardId를 풀 수 있게 */
   reviews=lsAll('rev_').map(readJSON).filter(Boolean).map(normRev);
   entries=lsAll('side_').concat(lsAll('ent_')).map(function(k){
     var o=readJSON(k);
@@ -1824,7 +1910,7 @@ function entryKey(e){return e._k||('ent_'+e.id);}
 function saveEntry(e){
   var key=entryKey(e);
   rememberEntryTags(e);
-  store.set(key,JSON.stringify({id:e.id,type:e.type,cat:e.cat||'',title:e.title||'',amount:Number(e.amount)||0,payMethod:normPay(e.payMethod),date:e.date||'',memo:e.memo||'',photos:photoNames(e.photos),recur:recurNormalize(e.recur),recurDone:String(e.recurDone||'').slice(0,10),createdAt:Number(e.createdAt)||Date.now()}));
+  store.set(key,JSON.stringify({id:e.id,type:e.type,cat:e.cat||'',title:e.title||'',amount:Number(e.amount)||0,payMethod:normPay(e.payMethod),date:e.date||'',memo:e.memo||'',photos:photoNames(e.photos),recur:recurNormalize(e.recur),recurDone:String(e.recurDone||'').slice(0,10),createdAt:Number(e.createdAt)||Date.now(),cardId:String(e.cardId==null?'':e.cardId).slice(0,40)}));
   e._k=key;
   loadAll();
 }
@@ -2135,6 +2221,347 @@ function cmpCardHTML(scope,P){
     :'항목을 누르면 이 달 내역이 펼쳐져요. 내역을 누르면 바로 수정할 수 있어요.')+'</p>';
   return h+'</section>';
 }
+/* ---------- v21 — 💳 카드 실적 관리 ----------
+   카드마다 목표 실적 금액과 실적 기간(매월 1일~말일 / 매월 N일 기준 / 직접 기간)을 정해 두고,
+   생활비·리뷰 선결제에서 그 카드를 고르면 실적 기간 안의 금액이 자동으로 더해진다. */
+function ymd2(y,m,d){return y+'-'+pad2(m)+'-'+pad2(d);}
+function cardData(){var d=readJSON(CARDS_KEY);return Array.isArray(d)?d:[];}
+function normCard(c){
+  c=c||{};
+  var pt=(c.periodType==='cycle'||c.periodType==='custom')?c.periodType:'calendar';
+  var sd=Math.round(Number(c.startDay)||1);
+  if(sd<1)sd=1;if(sd>31)sd=31;
+  return {id:c.id||genId('c'),name:String(c.name==null?'':c.name).trim().slice(0,24),
+    target:Math.max(0,Math.round(Number(c.target)||0)),periodType:pt,startDay:sd,
+    startDate:String(c.startDate||'').slice(0,10),endDate:String(c.endDate||'').slice(0,10),
+    color:String(c.color||'').slice(0,20)};
+}
+function loadCards(){cards=cardData().map(normCard);}
+/* 카드 목록을 통째로 저장한다(추가·수정·삭제 모두 이 한 곳으로) */
+function saveCards(list){
+  cards=(list||[]).map(normCard);
+  var raw=cards.map(function(c){return {id:c.id,name:c.name,target:c.target,periodType:c.periodType,startDay:c.startDay,startDate:c.startDate,endDate:c.endDate,color:c.color};});
+  if(!store.set(CARDS_KEY,JSON.stringify(raw)))toast('카드를 저장하지 못했어요');
+  return cards;
+}
+function cardById(id){
+  id=String(id==null?'':id);
+  if(!id)return null;
+  for(var i=0;i<cards.length;i++)if(cards[i].id===id)return cards[i];
+  return null;
+}
+function cardName(id){var c=cardById(id);return c?c.name:'';}
+function cardColorOf(c,i){return (c&&c.color)||CARD_COLORS[(Number(i)||0)%CARD_COLORS.length];}
+/* 실적 기간 표시 — 같은 해면 연도를 빼고 `11.15 ~ 12.14`처럼 */
+function cardRangeLabel(f,t){
+  if(!f&&!t)return '기간 미설정';
+  if(!f||!t)return shortISO(f||t);
+  if(f.slice(0,4)===t.slice(0,4))return shortISO(f).slice(5)+' ~ '+shortISO(t).slice(5);
+  return shortISO(f)+' ~ '+shortISO(t);
+}
+/* 지금 적용되는 실적 기간 — 기준일(refISO)이 속한 기간을 돌려준다 */
+function cardPeriod(c,refISO){
+  if(!c)return {from:'',to:'',label:''};
+  if(c.periodType==='custom'){
+    var cf=c.startDate||'',ct=c.endDate||'';
+    if(cf&&ct&&cf>ct){var cx=cf;cf=ct;ct=cx;}
+    return {from:cf,to:ct,label:cardRangeLabel(cf,ct)};
+  }
+  var ref=String(refISO||todayISO()).slice(0,10),p=ref.split('-');
+  var y=Number(p[0])||new Date().getFullYear(),m=Number(p[1])||(new Date().getMonth()+1),d=Number(p[2])||1;
+  if(c.periodType==='cycle'&&(Number(c.startDay)||1)>1){
+    var sd=Math.min(Number(c.startDay)||1,lastDayOf(y,m));
+    if(d>=sd){
+      var ny=(m===12?y+1:y),nm=(m===12?1:m+1);
+      var nsd=Math.min(Number(c.startDay)||1,lastDayOf(ny,nm));
+      var f1=ymd2(y,m,sd),t1=ymd2(ny,nm,nsd-1);
+      return {from:f1,to:t1,label:cardRangeLabel(f1,t1)};
+    }
+    var py=(m===1?y-1:y),pm=(m===1?12:m-1);
+    var psd=Math.min(Number(c.startDay)||1,lastDayOf(py,pm));
+    var f2=ymd2(py,pm,psd),t2=ymd2(y,m,sd-1);
+      return {from:f2,to:t2,label:cardRangeLabel(f2,t2)};
+  }
+  var f3=ymd2(y,m,1),t3=ymd2(y,m,lastDayOf(y,m));
+  return {from:f3,to:t3,label:cardRangeLabel(f3,t3)};
+}
+function cardPeriodKind(c){
+  if(!c)return '';
+  if(c.periodType==='cycle')return '매월 '+(c.startDay||1)+'일 기준';
+  if(c.periodType==='custom')return '직접 기간';
+  return '매월 1일~말일';
+}
+/* 실적 기간 안에서 그 카드로 쓴 금액 — 리뷰 선결제(단가×수량) + 생활비 */
+function cardUsage(id,per){
+  var out={amt:0,rev:0,ent:0};
+  if(!id||!per||!per.from||!per.to||per.from>per.to)return out;
+  reviews.forEach(function(r){
+    if(r.cardId!==id||!r.date||r.date<per.from||r.date>per.to)return;
+    out.amt+=total(r);out.rev++;
+  });
+  entries.forEach(function(e){
+    if(e.cardId!==id||e.type!=='expense'||!e.date||e.date<per.from||e.date>per.to)return;
+    out.amt+=Number(e.amount)||0;out.ent++;
+  });
+  return out;
+}
+function cardTagHTML(id){
+  var c=cardById(id);
+  if(!c)return '';
+  var i=cards.indexOf(c),col=cardColorOf(c,i);
+  return '<span class="tag cardtag" title="카드 실적에 잡힘"><i class="tdot" style="background:'+esc(col)+'"></i>'+esc(c.name)+'</span>';
+}
+/* 현황 탭 맨 위 — 카드별 달성 현황 */
+function cardStatusHTML(){
+  var h='<section class="cmp-card cardx" id="cmp-cards"><div class="cmp-head"><h3>💳 카드 실적 현황</h3>'+
+    '<button type="button" class="btn small ghost" data-cardopen="1">⚙️ 카드 관리</button></div>';
+  if(!cards.length){
+    return h+'<div class="cmp-empty cs-empty">아직 등록한 카드가 없어요. <b>⚙️ 카드 관리</b>에서 카드 이름·목표 실적 금액·실적 기간을 넣어 두면, 생활비와 리뷰 선결제에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</div></section>';
+  }
+  var rows=cards.map(function(c,i){
+    var per=cardPeriod(c,todayISO());
+    var u=cardUsage(c.id,per);
+    var col=cardColorOf(c,i);
+    var pct=c.target>0?u.amt/c.target*100:0;
+    var done=c.target>0&&u.amt>=c.target;
+    var left=c.target>0?Math.max(0,c.target-u.amt):0;
+    var badge=c.target>0?(done?'<span class="cs-badge ok">달성 완료</span>':'<span class="cs-badge bad">미달성 · '+fmt(left)+'원 남음</span>'):'<span class="cs-badge">목표 미설정</span>';
+    return '<div class="cs" data-cardstat="'+esc(c.id)+'">'+
+      '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span>'+badge+'</div>'+
+      '<div class="cs-per">'+esc(cardPeriodKind(c))+' · '+esc(per.label)+'</div>'+
+      '<div class="cs-bar"><span class="cs-fill" style="width:'+Math.max(0,Math.min(100,pct)).toFixed(1)+'%;background:'+(done?'var(--mint)':esc(col))+'"></span></div>'+
+      '<div class="cs-nums"><span class="cs-pct num">'+(c.target>0?cmpPct(pct):'—')+'</span><span class="cs-amt num">'+won(u.amt)+' / '+won(c.target)+'</span></div>'+
+      ((u.rev||u.ent)?'<div class="cs-cnt">리뷰 '+(u.rev||0)+'건 · 생활비 '+(u.ent||0)+'건</div>':'')+
+    '</div>';
+  }).join('');
+  return h+'<div class="cs-list">'+rows+'</div>'+
+    '<p class="cmp-tip">지금 실적 기간 기준이에요. 그 기간 안의 <b>리뷰 선결제(단가×수량)</b>와 <b>생활비</b> 중 이 카드를 고른 금액만 더해요. 카드를 안 고른 기록은 어느 카드 실적에도 들어가지 않아요.</p></section>';
+}
+function renderCardStatus(){var host=$('#card-status');if(host)host.innerHTML=cardStatusHTML();}
+/* 입력 창의 카드 칩 — 한 번 누르면 그 카드, 다시 누르거나 ‘선택 안 함’이면 해제 */
+function renderCardChips(){
+  [['#f-cards','#f-card-hint'],['#g-cards','#g-card-hint']].forEach(function(pair){
+    var host=$(pair[0]),hint=$(pair[1]);
+    if(!host)return;
+    host.innerHTML='';
+    if(!cards.length){
+      host.hidden=true;
+      if(hint)hint.hidden=false;
+      return;
+    }
+    host.hidden=false;
+    if(hint)hint.hidden=true;
+    cards.forEach(function(c,i){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='chip card-chip'+(formCard===c.id?' on':'');
+      b.textContent=c.name;
+      b.setAttribute('data-card',c.id);
+      b.setAttribute('aria-pressed',formCard===c.id?'true':'false');
+      if(formCard!==c.id)b.style.borderColor=cardColorOf(c,i);
+      b.addEventListener('click',function(){pickCard(formCard===c.id?'':c.id);});
+      host.appendChild(b);
+    });
+    var none=document.createElement('button');
+    none.type='button';
+    none.className='chip'+(formCard?'':' on');
+    none.textContent='선택 안 함';
+    none.addEventListener('click',function(){pickCard('');});
+    host.appendChild(none);
+  });
+}
+function pickCard(id){
+  formCard=id||'';
+  if(formCard&&formType==='expense')formPay='카드';   /* 생활비는 카드를 고르면 결제수단도 카드로 */
+  renderCardChips();
+  renderPayChips();
+  saveDraftSoon();
+}
+/* ---------- 카드 관리 시트 ---------- */
+var cardForm={id:'',name:'',target:0,periodType:'calendar',startDay:1,startDate:'',endDate:'',color:''};
+function cardFormRead(){
+  var n=$('#cd-name'),t=$('#cd-target'),d=$('#cd-day'),f=$('#cd-from'),to=$('#cd-to');
+  if(n)cardForm.name=n.value;
+  if(t)cardForm.target=moneyNum(t.value);
+  if(d)cardForm.startDay=Math.min(31,Math.max(1,Math.round(Number(d.value)||1)));
+  if(f)cardForm.startDate=f.value||'';
+  if(to)cardForm.endDate=to.value||'';
+}
+function renderCardSheet(){
+  var host=$('#card-body');
+  if(!host)return;
+  var editing=!!cardForm.id;
+  var list=cards.length?cards.map(function(c,i){
+    var per=cardPeriod(c,todayISO());
+    return '<div class="cd-row">'+
+      '<span class="cd-dot" style="background:'+esc(cardColorOf(c,i))+'"></span>'+
+      '<span class="cd-main"><b>'+esc(c.name)+'</b><span class="cd-meta">'+esc(cardPeriodKind(c))+' · '+esc(per.label)+'</span></span>'+
+      '<span class="cd-target num">'+won(c.target)+'</span>'+
+      '<button type="button" class="icon-btn" data-cedit="'+esc(c.id)+'">수정</button>'+
+      '<button type="button" class="icon-btn" data-cdel="'+esc(c.id)+'">삭제</button>'+
+    '</div>';
+  }).join(''):'<p class="hint" style="margin:0 0 10px">아직 등록한 카드가 없어요. 아래에서 첫 카드를 추가해 보세요.</p>';
+  var periodChips=[['calendar','매월 1일~말일'],['cycle','매월 N일 기준'],['custom','직접 기간']].map(function(o){
+    return '<button type="button" class="chip'+(cardForm.periodType===o[0]?' on':'')+'" data-cpt="'+o[0]+'" aria-pressed="'+(cardForm.periodType===o[0]?'true':'false')+'">'+o[1]+'</button>';
+  }).join('');
+  var swatches=CARD_COLORS.map(function(col){
+    return '<button type="button" class="cd-sw'+(cardForm.color===col?' on':'')+'" data-ccolor="'+esc(col)+'" style="background:'+esc(col)+'" aria-label="카드 색 '+esc(col)+'"></button>';
+  }).join('');
+  host.innerHTML='<div class="cd-list">'+list+'</div>'+
+    '<div class="cd-form">'+
+      '<div class="cd-fh">'+(editing?'카드 수정':'+ 카드 추가')+'</div>'+
+      '<label class="f"><span class="fl">카드 이름</span><input id="cd-name" type="text" maxlength="24" placeholder="예) 신한 Mr.Life" autocomplete="off" value="'+esc(cardForm.name||'')+'"></label>'+
+      '<label class="f"><span class="fl">목표 실적 금액 <em>이 금액을 채우면 달성</em></span><input id="cd-target" class="num money" type="text" inputmode="numeric" placeholder="예) 300,000" autocomplete="off" value="'+esc(cardForm.target?moneyText(cardForm.target):'')+'"></label>'+
+      '<div class="f"><span class="fl">실적 기간</span><div class="chiprow" id="cd-periods">'+periodChips+'</div></div>'+
+      '<div class="cd-cycle" id="cd-cycle"'+(cardForm.periodType==='cycle'?'':' hidden')+'><span>매월</span><input id="cd-day" class="num" type="number" inputmode="numeric" min="1" max="31" step="1" value="'+(cardForm.startDay||1)+'" aria-label="매월 며칠부터"><span>일부터 다음달 그 전날까지</span></div>'+
+      '<div class="cd-custom" id="cd-custom"'+(cardForm.periodType==='custom'?'':' hidden')+'><input type="date" id="cd-from" value="'+esc(cardForm.startDate||'')+'" aria-label="실적 시작일"><span>~</span><input type="date" id="cd-to" value="'+esc(cardForm.endDate||'')+'" aria-label="실적 끝일"></div>'+
+      '<div class="f"><span class="fl">색 <em>카드 구분용 · 안 골라도 돼요</em></span><div class="cd-swatches">'+swatches+'</div></div>'+
+      '<div class="cd-acts"><button type="button" class="btn ghost" id="cd-reset">비우기</button><button type="button" class="btn solid" id="cd-save">'+(editing?'수정 저장':'카드 추가')+'</button></div>'+
+    '</div>';
+}
+function openCardSheet(editId){
+  cardForm={id:'',name:'',target:0,periodType:'calendar',startDay:1,startDate:'',endDate:'',color:''};
+  var c=editId?cardById(editId):null;
+  if(c)cardForm={id:c.id,name:c.name,target:c.target,periodType:c.periodType,startDay:c.startDay||1,startDate:c.startDate||'',endDate:c.endDate||'',color:c.color||''};
+  renderCardSheet();
+  $('#card-sheet').hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closeCardSheet(){
+  var s=$('#card-sheet');
+  if(!s||s.hidden)return;
+  s.hidden=true;
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden)document.body.style.overflow='';
+  renderCardChips();
+}
+function cardFormSave(){
+  cardFormRead();
+  var name=String(cardForm.name||'').trim();
+  if(!name){toast('카드 이름을 적어 주세요');var n=$('#cd-name');if(n)try{n.focus();}catch(e){}return;}
+  var target=Math.round(Number(cardForm.target)||0);
+  if(target<=0){toast('목표 실적 금액을 적어 주세요');var t=$('#cd-target');if(t)try{t.focus();}catch(e){}return;}
+  if(cardForm.periodType==='custom'&&(!cardForm.startDate||!cardForm.endDate)){toast('실적 기간 시작일과 끝일을 골라 주세요');return;}
+  var c=normCard({id:cardForm.id||genId('c'),name:name,target:target,periodType:cardForm.periodType,
+    startDay:cardForm.startDay,startDate:cardForm.startDate,endDate:cardForm.endDate,color:cardForm.color});
+  var list=cards.slice(),i=-1;
+  for(var k=0;k<list.length;k++)if(list[k].id===c.id)i=k;
+  if(i>=0)list[i]=c;else list.push(c);
+  saveCards(list);
+  cardForm={id:'',name:'',target:0,periodType:'calendar',startDay:1,startDate:'',endDate:'',color:''};
+  renderCardSheet();renderCardStatus();renderCardChips();renderLedger();
+  toast(name+(i>=0?' 카드 수정했어요':' 카드 추가했어요')+' · 목표 '+won(target));
+}
+$('#card-sheet').addEventListener('click',function(e){
+  if(e.target.closest('[data-cdclose]')){closeCardSheet();return;}
+  var body=e.target.closest('#card-body');
+  if(!body)return;
+  var p=e.target.closest('[data-cpt]');
+  if(p){
+    cardFormRead();
+    cardForm.periodType=p.getAttribute('data-cpt');
+    renderCardSheet();
+    return;
+  }
+  var sw=e.target.closest('[data-ccolor]');
+  if(sw){
+    cardFormRead();
+    cardForm.color=sw.getAttribute('data-ccolor')||'';
+    renderCardSheet();
+    return;
+  }
+  var ed=e.target.closest('[data-cedit]');
+  if(ed){openCardSheet(ed.getAttribute('data-cedit'));return;}
+  var del=e.target.closest('[data-cdel]');
+  if(del){
+    var id=del.getAttribute('data-cdel'),c=cardById(id);
+    if(!c)return;
+    askDialog('“'+c.name+'” 카드를 뺄까요? 이 카드로 적은 장부 기록은 그대로 남고, 카드 실적 집계에서만 빠져요.','빼기').then(function(ok){
+      if(!ok)return;
+      saveCards(cards.filter(function(x){return x.id!==id;}));
+      if(cardForm.id===id)cardForm={id:'',name:'',target:0,periodType:'calendar',startDay:1,startDate:'',endDate:'',color:''};
+      renderCardSheet();renderCardStatus();renderCardChips();renderLedger();
+      toast(c.name+' 카드를 뺐어요');
+    });
+    return;
+  }
+  if(e.target.closest('#cd-reset')){
+    cardForm={id:'',name:'',target:0,periodType:'calendar',startDay:1,startDate:'',endDate:'',color:''};
+    renderCardSheet();
+    return;
+  }
+  if(e.target.closest('#cd-save')){cardFormSave();return;}
+});
+/* 현황의 ⚙️ 카드 관리 · 입력 창의 ‘카드 등록’ */
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-cardopen]'):null;
+  if(!b)return;
+  e.preventDefault();
+  openCardSheet('');
+});
+
+/* ---------- v21 — 매주 일요일 저녁 7시 이후 데이터 백업 알림 ----------
+   일요일 19시가 지나면 '이번 주 백업' 팝업을 띄운다. 그 일요일에 이미 백업했거나
+   '나중에 하기'를 누르면 그 주에는 다시 띄우지 않고, 다음 주 일요일 저녁에 또 띄운다. */
+var LAST_BK_KEY='last_backup_date';        /* 마지막으로 백업 파일을 저장한 날(YYYY-MM-DD) */
+var BK_SKIP_KEY='backup_prompt_skip';      /* 팝업을 '나중에 하기'로 닫은 일요일 날짜 */
+var backupPromptShown=false;               /* 이번에 앱을 연 뒤 한 번만 띄운다 */
+function sundayKeyNow(){
+  var d=new Date();
+  if(d.getDay()!==0)return '';
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+}
+function backupRecordCount(){return reviews.length+entries.length+outs.length;}
+function lastBackupLine(){
+  var v=String(store.get(LAST_BK_KEY)||'');
+  if(!v)return '아직 백업 파일을 저장한 기록이 없어요';
+  return '마지막 백업 '+v.replace(/-/g,'.')+'에 했어요';
+}
+function backupPromptWanted(){
+  var sk=sundayKeyNow();
+  if(!sk)return false;                                   /* 일요일이 아니면 */
+  if(new Date().getHours()<19)return false;              /* 저녁 7시 전이면 */
+  if(!backupRecordCount())return false;                  /* 완전 빈 장부면 */
+  if(String(store.get(BK_SKIP_KEY)||'')===sk)return false; /* 이번 주는 나중에 하기 */
+  var last=String(store.get(LAST_BK_KEY)||'');
+  if(last&&last>=sk)return false;                        /* 이번 주 일요일 이후에 이미 백업함 */
+  return true;
+}
+function anySheetOpen(){
+  var ids=['#sheet','#tag-sheet','#backup-sheet','#card-sheet','#paid-sheet','#acct-sheet'];
+  for(var i=0;i<ids.length;i++){var e=$(ids[i]);if(e&&!e.hidden)return true;}
+  return false;
+}
+function openBackupPrompt(){
+  if(backupPromptShown)return;
+  backupPromptShown=true;
+  var txt=$('#bp-text');
+  if(txt)txt.innerHTML='매주 일요일 저녁 7시가 지나면 <b>데이터 백업</b>을 챙겨 드려요. 혹시 모르니 지금 한 번 저장해 둘까요?<br>'+
+    esc(lastBackupLine())+'<br>지금 저장된 기록 <b>'+bkCountsText(snapshot().counts)+'</b>';
+  $('#backup-prompt').hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closeBackupPrompt(){
+  $('#backup-prompt').hidden=true;
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#card-sheet').hidden)document.body.style.overflow='';
+}
+function maybeBackupPrompt(){
+  if(!backupPromptWanted())return;
+  if(anySheetOpen())return;      /* 다른 입력 창을 쓰는 중이면 닫고 나서 띄운다 */
+  openBackupPrompt();
+}
+function dismissBackupPrompt(){
+  var sk=sundayKeyNow();
+  if(sk)store.set(BK_SKIP_KEY,sk);
+  closeBackupPrompt();
+  toast('이번 주 일요일은 넘어갈게요 · 다음 주에 다시 알려드릴게요');
+}
+$('#bp-save').addEventListener('click',function(){
+  saveBackupFile();     /* 파일 저장 + last_backup_date 기록 */
+  closeBackupPrompt();
+});
+$('#bp-later').addEventListener('click',dismissBackupPrompt);
+$('#bp-bg').addEventListener('click',dismissBackupPrompt);
+
 function renderComposition(){
   var host=$('#composition');
   if(!host)return;
@@ -2581,7 +3008,7 @@ function reviewAmounts(r){
 }
 function reviewHit(r,q){
   if(!q.raw)return true;
-  var hay=(r.name+' '+r.memo+' '+r.group+' '+acctText(r)+' '+(r.depositor||'')+' '+(r.cat||'')+' '+(r.payMethod||'')).toLowerCase();
+  var hay=(r.name+' '+r.memo+' '+r.group+' '+acctText(r)+' '+(r.depositor||'')+' '+(r.cat||'')+' '+(r.payMethod||'')+' '+cardName(r.cardId)).toLowerCase();
   if(hay.indexOf(q.raw)>=0)return true;
   if(q.sp&&q.sp!==q.raw&&hay.replace(/\s+/g,'').indexOf(q.sp)>=0)return true;   /* v20 — 띄어쓰기 무시(보르딘 커피 ↔ 보르딘커피) */
   if(q.digits){
@@ -2592,7 +3019,7 @@ function reviewHit(r,q){
 }
 function entryHit(e,q){
   if(!q.raw)return true;
-  var hay=(e.title+' '+e.memo+' '+(e.cat||'')+' '+(e.payMethod||'')).toLowerCase();
+  var hay=(e.title+' '+e.memo+' '+(e.cat||'')+' '+(e.payMethod||'')+' '+cardName(e.cardId)).toLowerCase();
   if(hay.indexOf(q.raw)>=0)return true;
   if(q.sp&&q.sp!==q.raw&&hay.replace(/\s+/g,'').indexOf(q.sp)>=0)return true;   /* v20 — 띄어쓰기 무시 */
   if(q.digits){
@@ -2678,6 +3105,7 @@ function revCardHTML(r){
     }
   }
   if(r.cat)tags+='<span class="tag cat">'+esc(r.cat)+'</span>';
+  tags+=cardTagHTML(r.cardId);                 /* v21 — 쓴 카드 배지 */
   tags+=payTagHTML(r.payMethod);
   if(r.depositor)tags+='<span class="tag dep">입금자 '+esc(r.depositor)+'</span>';
 
@@ -2728,7 +3156,7 @@ function entryRowHTML(e){
   return '<article class="ent" data-eid="'+esc(e.id)+'">'+
     '<div class="ent-main">'+
       '<div class="ent-t">'+(showBadge?'<span class="tb '+t+'">'+esc(label)+'</span>':'')+esc(title||label)+'</div>'+
-      '<div class="ent-m"><span class="ent-meta">'+esc(meta.join(' · '))+'</span>'+payTagHTML(e.payMethod)+phTag+'</div>'+
+      '<div class="ent-m"><span class="ent-meta">'+esc(meta.join(' · '))+'</span>'+payTagHTML(e.payMethod)+cardTagHTML(e.cardId)+phTag+'</div>'+
     '</div>'+
     '<div class="ent-amt '+t+'">'+sign+fmt(e.amount)+'<span class="u">원</span></div>'+
     '<button class="icon-btn" data-eact="edit" type="button">수정</button>'+
@@ -3370,7 +3798,7 @@ function draftSnapshot(){
     d.due=$('#f-due').value;d.paid=$('#f-paid').value;d.paidchk=$('#f-paidchk').checked;d.dep=$('#f-depositor').value;
     d.rdone=$('#f-revdonechk').checked;
     d.memo=$('#f-memo').value;d.group=formRev.group;d.accounts=(formRev.accounts||[]).slice();d.ship=formRev.ship;
-    d.cat=formRevCat||'';
+    d.cat=formRevCat||'';d.card=formCard||'';
   }else if(formType==='side'){
     d.title=$('#s-title').value;d.amount=$('#s-amount').value;d.date=$('#s-date').value;
     d.memo=$('#s-memo').value;d.cat=sideCat||'';
@@ -3379,7 +3807,7 @@ function draftSnapshot(){
     d.memo=$('#p-memo').value;
   }else{
     d.title=$('#g-title').value;d.amount=$('#g-amount').value;d.date=$('#g-date').value;d.memo=$('#g-memo').value;
-    d.cat=formCat||'';d.pay=formPay||'';
+    d.cat=formCat||'';d.pay=formPay||'';d.card=formCard||'';
     d.recur={cycle:formRecur.cycle,day:formRecur.day,days:(formRecur.days||[]).slice()};
   }
   return d;
@@ -3468,6 +3896,7 @@ function applyDraft(){
     formRev.accounts=accountArray(d.accounts||d.account||[]);
     formRev.ship=d.ship||'실배송';
     formRevCat=d.cat||'';
+    formCard=d.card||'';
     if(d.deadline)deadlineTouched=d.deadline!==addDaysISO(d.date||todayISO(),DUE_DAYS);
     updateCalc();
     renderFormChips();
@@ -3490,6 +3919,7 @@ function applyDraft(){
     if(d.memo!=null)$('#g-memo').value=d.memo;
     if(d.cat!=null){formCat=d.cat;renderExpCats();}
     if(d.pay!=null){formPay=normPay(d.pay);renderPayChips();}
+    if(d.card!=null){formCard=String(d.card||'');renderCardChips();}
     if(d.recur&&typeof d.recur==='object'){
       formRecur=recurNormalize(d.recur)||{cycle:'none',day:formRecur.day||1,days:[]};
       renderRecurForm();
@@ -3579,6 +4009,7 @@ function renderFormChips(){
   renderExpCats();
   renderRevCats();
   renderPayChips();   /* v14 — 생활비 결제수단 칩 */
+  renderCardChips();  /* v21 — 리뷰·생활비 카드 칩 */
   saveDraftSoon();
 }
 function updateCalc(){
@@ -3707,7 +4138,7 @@ function resetFormFields(){
 function openSheet(mode,item){
   editId=null;editKey=null;editKind=null;
   resetFormFields();
-  formCat='';formRevCat='';formPay='';   /* 유형을 바꿔 열어도 전에 고른 값이 따라오지 않게 */
+  formCat='';formRevCat='';formPay='';formCard='';   /* 유형을 바꿔 열어도 전에 고른 값이 따라오지 않게 */
   formRev={group:'',accounts:[],ship:'실배송'};
   formRecur={cycle:'none',day:1,days:[]};
   formPhotos=photoNames(item&&item.photos);
@@ -3722,6 +4153,7 @@ function openSheet(mode,item){
     var r=item?normRev(item):null;
     if(r){editId=r.id;formRev={group:r.group||'',accounts:revAccounts(r).slice(),ship:r.ship||'실배송'};}
     formRevCat=r?(r.cat||''):'';
+    formCard=r?(r.cardId||''):'';
     $('#f-name').value=r?r.name:'';
     $('#f-unit').value=r&&r.unit?moneyText(r.unit):'';
     $('#f-qty').value=r?(r.qty||1):1;
@@ -3761,6 +4193,7 @@ function openSheet(mode,item){
     en=en||{type:t,title:'',amount:0,date:todayISO(),memo:''};
     formCat=en.cat||'';
     formPay=normPay(en.payMethod);
+    formCard=en.cardId||'';
     $('#g-title').value=en.title||'';
     $('#g-amount').value=en.amount?moneyText(en.amount):'';
     $('#g-date').value=en.date||todayISO();
@@ -3866,6 +4299,7 @@ function submitReview(){
     photos:formPhotos.slice(),
     createdAt:(prev&&Number(prev.createdAt))||0,
     status:paidChk?'paid':'unpaid',
+    cardId:formCard||'',
     reviewDone:$('#f-revdonechk').checked,
     /* 계정별 부분입금 기록은 수정으로 지워지지 않게 그대로 살린다 */
     paid_accounts:paidChk?(formRev.accounts||[]).slice():(prev?paidAccountList(prev):[]),
@@ -3916,7 +4350,7 @@ function submitEntry(){
   }
   var prevEnt=editId?entries.filter(function(x){return x.id===editId;})[0]:null;
   var payVal=(t==='expense')?normPay(formPay):((prevEnt&&prevEnt.payMethod)||'');
-  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,payMethod:payVal,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,createdAt:(prevEnt&&Number(prevEnt.createdAt))||0,_k:editKey||''});
+  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,payMethod:payVal,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,createdAt:(prevEnt&&Number(prevEnt.createdAt))||0,cardId:(t==='expense'?(formCard||''):((prevEnt&&t!=='expense')?(prevEnt.cardId||''):'')),_k:editKey||''});
   var wasEdit=!!editKey;
   if(S.tab==='income')S.month=String(date).slice(0,7);
   commitPhotos();
@@ -4051,6 +4485,7 @@ function renderIncome(){
     '</div>';
 
   renderIncPeriodRow(P);
+  renderCardStatus();   /* v21 — 💳 카드 실적 현황 */
   renderComposition();
   renderPointCard(P);
 
@@ -4168,6 +4603,7 @@ function renderSideCats(){
 /* 생활비·리뷰 카테고리 칩 (＋는 항목 관리로) */
 var formCat='';
 var formPay='';      /* v14 — 생활비 결제수단(카드/현금/포인트·쿠폰, 미지정은 빈 값) */
+var formCard='';     /* v21 — 고른 카드 id(선택, 없으면 빈 값) */
 var formRevCat='';
 function catChips(sel,list,cur,onPick,kind,label){
   var names=recentSort(kind,[UNC].concat(list.filter(function(v){return v!==UNC;})));
@@ -6098,7 +6534,7 @@ if(bulkBody)bulkBody.addEventListener('keydown',function(e){
 var BK_FORMAT='review-ledger-backup';
 var BK_VERSION=1;
 var BK_PREFIXES=['rev_','side_','ent_','out_'];
-var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1'];
+var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1','cards_v1'];   /* v21 — 카드 설정도 백업에 */
 var localBackup={exists:false,saved_at:'',counts:{},photos:0};
 var backupTimer=null;
 var underBkRestore=false;      /* 복원 중에는 자동 백업을 이중으로 걸지 않는다 */
@@ -6157,6 +6593,7 @@ function saveBackupFile(){
       try{URL.revokeObjectURL(url);}catch(e){}
       if(a.parentNode)a.parentNode.removeChild(a);
     },5000);
+    store.set(LAST_BK_KEY,todayISO());   /* v21 — 백업을 했으면 이번 주 알림은 안 띄운다 */
     toast('백업 파일을 만들었어요 · '+bkCountsText(snap.counts)+(snap.photos.length?' · 사진 '+snap.photos.length+'장':''));
     postLocalBackup();
   }catch(e){
@@ -6292,7 +6729,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v20</b> · 2026-12-13 — 검색이 <b>오타에 너그러워졌어요</b>. <b>선클림</b>처럼 한 글자 틀려도 <b>선크림</b>이 나오고, 띄어쓰기가 달라도(<b>보르딘커피</b>) 찾아요. 또 <b>5,000원 + 리뷰비 1,000원</b>으로 산 건은 <b>6000</b>·<b>6,000</b>으로 검색해도 나와요(금액은 정확히). (v19의 리뷰완료, v18의 선택삭제, v16의 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v21</b> · 2026-12-13 — <b>💳 카드 실적</b>을 챙길 수 있어요. 현황 탭 맨 위 <b>카드 실적 현황</b>에서 카드마다 목표 금액과 실적 기간(매월 1일~말일 / 매월 N일 기준 / 직접 기간)을 넣어 두면 <b>달성 완료·미달성(남은 금액)</b>이 게이지로 보여요. 생활비·리뷰 선결제에서 쓴 카드를 고르면 그 카드 실적에 자동으로 더해지고, 첫 화면 검색창도 더 눈에 띄게 바꿨어요. 매주 <b>일요일 저녁 7시</b>가 지나면 <b>데이터 백업 팝업</b>이 떠서 한 번에 저장할 수 있어요. (v20의 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -6617,6 +7054,10 @@ function bootApp(){
     refreshRecentCaps();
     showTab('ledger');
     setSaveState('idle');
+    /* v21 — 일요일 저녁 7시 이후면 백업 팝업(앱을 켜 둔 채로 7시가 되어도) */
+    setTimeout(maybeBackupPrompt,700);
+    setInterval(maybeBackupPrompt,60000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(maybeBackupPrompt,300);});
     refreshLocalBackup().then(function(ok){
       if(ok&&localBackup.exists)setSaveState('srvonly',localBackup.saved_at);
     });
@@ -6658,7 +7099,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 /* 저장값이 다른 기기/도딩 쪽에서 바뀌면 화면 다시 그리기 */
 window.addEventListener('storage',function(ev){
   if(!ev.key)return;
-  if(ev.key===TAGS_KEY){
+  if(ev.key===CARDS_KEY){
+    loadCards();renderCardStatus();renderCardChips();renderCardSheet();renderLedger();
+  }else if(ev.key===TAGS_KEY){
     renderFilters();renderFormChips();renderManageSheet();renderLedger();
   }else if(ev.key===RECENT_KEY){
     renderFormChips();renderSideCats();
