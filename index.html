@@ -46,9 +46,9 @@
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg)}
-body{margin:0;background:var(--bg);background-image:radial-gradient(120% 46% at 50% 0%,rgba(255,214,229,.22),rgba(255,255,255,0) 58%);background-repeat:no-repeat;color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;font-size:15px;line-height:1.45;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);background-image:radial-gradient(120% 46% at 50% 0%,var(--glow),rgba(255,255,255,0) 58%);background-repeat:no-repeat;color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;font-size:15px;line-height:1.45;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 @media (prefers-color-scheme: dark){
-  body{background-image:radial-gradient(120% 46% at 50% 0%,rgba(255,143,176,.10),rgba(23,18,21,0) 58%)}
+  body{background-image:radial-gradient(120% 46% at 50% 0%,var(--glow),rgba(23,18,21,0) 58%)}
 }
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .app{width:100%;max-width:760px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 14px calc(112px + env(safe-area-inset-bottom))}
@@ -80,10 +80,10 @@ h1{margin:3px 0 0;font-size:23px;letter-spacing:-.03em;font-weight:800}
 .stat-sub{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* tabs */
-.tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px;margin:0 0 12px;background:var(--paper2);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(198,81,122,.10);width:100%;box-sizing:border-box}
+.tabs{position:sticky;top:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px;margin:0 0 12px;background:var(--paper2);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px var(--accent-shadow-soft);width:100%;box-sizing:border-box}
 .tab{border:0;background:transparent;color:var(--muted);font:inherit;font-size:10.5px;font-weight:700;padding:8px 0;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;letter-spacing:-.04em;min-width:0;white-space:nowrap}
 .tab i{font-style:normal;font-size:14px;line-height:1.05}
-.tab.on{background:var(--rose);color:var(--on-rose);box-shadow:0 3px 10px rgba(198,81,122,.28)}
+.tab.on{background:var(--rose);color:var(--on-rose);box-shadow:0 3px 10px var(--accent-shadow)}
 
 /* generic */
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:var(--shadow);min-width:0}
@@ -140,7 +140,7 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 
 /* search + filters */
 /* v21 — 첫 화면 검색창을 배경과 섞이지 않게(연한 핑크 틴트 + 또렷한 테두리, 누르면 더 진하게) */
-.search{display:flex;align-items:center;gap:8px;background:var(--search-bg);border:1.5px solid var(--search-line);border-radius:12px;padding:9px 12px;margin-bottom:10px;min-width:0;box-shadow:0 2px 10px rgba(191,76,115,.10);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
+.search{display:flex;align-items:center;gap:8px;background:var(--search-bg);border:1.5px solid var(--search-line);border-radius:12px;padding:9px 12px;margin-bottom:10px;min-width:0;box-shadow:0 2px 10px var(--accent-shadow-soft);transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
 .search:focus-within{border-color:var(--rose);background:var(--search-bg-focus);box-shadow:0 0 0 3px var(--search-ring)}
 .search svg{flex:0 0 auto;width:15px;height:15px;stroke:var(--rose);fill:none;stroke-width:2.2}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none;padding:1px 0}
@@ -808,10 +808,50 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 .inc-tilde{color:var(--muted);font-size:12px}
 .period-line{margin:0 2px 8px;font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:-.01em}
 .period-line:empty{display:none}
+/* ---------- v22 — 현황 '볼 항목' 콤보박스 · 섹션 순서 ---------- */
+.inc-viewbar{display:flex;align-items:center;gap:7px;margin:0 0 10px;min-width:0}
+.inc-pick{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:3px 4px 3px 11px;box-shadow:var(--shadow)}
+.inc-pick .f-label{font-size:9.5px;white-space:nowrap;letter-spacing:.04em}
+.inc-pick select{flex:1 1 auto;min-width:0;width:100%;max-width:none;border:0;background:transparent;font-size:12.5px;font-weight:800;color:var(--ink);padding:8px 2px;letter-spacing:-.02em;-webkit-appearance:none;appearance:none}
+.inc-pick select:focus{outline:none}
+.inc-chev{flex:0 0 auto;font-size:10px;color:var(--muted);padding:0 5px 0 0;pointer-events:none}
+.inc-viewbar .btn{flex:0 0 auto;white-space:nowrap}
+.inc-sec{min-width:0}
+#inc-sections .inc-sec[hidden]{display:none!important}
+#point-card{margin-top:0}
+.ord-list{display:flex;flex-direction:column;gap:6px;margin:0 0 14px}
+.ord-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--paper2);border-radius:11px;padding:7px 8px;min-width:0}
+.ord-n{flex:0 0 auto;width:18px;font-size:10.5px;font-weight:800;color:var(--muted);text-align:center}
+.ord-l{flex:1;min-width:0;font-size:12.5px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ord-btns{flex:0 0 auto;display:flex;gap:5px}
+.ord-mv{width:36px;height:30px;border:1px solid var(--line);background:var(--paper);color:var(--ink2);border-radius:8px;font:inherit;font-size:12px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ord-mv:active{transform:scale(.94)}
+.ord-mv:disabled{opacity:.3}
+.ord-acts{display:flex;gap:8px}
+.ord-acts .btn{flex:1}
+/* ---------- v22 — 🎨 테마 색(파스텔 10색) ----------
+   --accent 계열이 앱 전체 강조색의 기준이다. 고른 테마는 JS가 html 인라인 스타일로
+   --rose·--rose-soft·--search-* 까지 같은 값으로 덮어써서, 기존 모든 화면이 함께 바뀐다. */
+:root{--accent:#bf4c73;--accent-2:#a83f65;--accent-soft:#fbe0ea;--accent-border:#f3c8d8;--accent-on:#ffffff;--accent-shadow:rgba(191,76,115,.28);--accent-shadow-soft:rgba(191,76,115,.10);--glow:rgba(255,214,229,.22)}
+@media (prefers-color-scheme: dark){
+  :root{--accent:#ff8fb0;--accent-2:#ffb0c6;--accent-soft:#3a1f29;--accent-border:#4d2b38;--accent-on:#2b1219;--accent-shadow:rgba(255,143,176,.30);--accent-shadow-soft:rgba(255,143,176,.14);--glow:rgba(255,143,176,.10)}
+}
+.hero-tools{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.theme-btn{flex:0 0 auto;width:32px;height:32px;border-radius:999px;border:1.5px solid var(--rose-line);background:var(--rose-soft);font:inherit;font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 8px var(--accent-shadow-soft)}
+.theme-btn:active{transform:scale(.94)}
+.th-panel{max-width:430px}
+.th-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px 6px}
+.th-cell{display:flex;flex-direction:column;align-items:center;gap:5px;border:0;background:transparent;font:inherit;cursor:pointer;padding:3px 0;border-radius:12px}
+.th-cell:active{transform:scale(.96)}
+.th-dot{width:42px;height:42px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;line-height:1;box-shadow:inset 0 0 0 2px var(--paper),0 2px 8px rgba(0,0,0,.10)}
+.th-cell.on .th-dot{box-shadow:inset 0 0 0 2px var(--paper),0 0 0 2px var(--ink)}
+.th-name{font-size:10px;font-weight:800;color:var(--ink2);letter-spacing:-.03em;white-space:nowrap}
+.th-cell.on .th-name{color:var(--ink)}
+.th-tip{margin:12px 2px 0;font-size:10.5px;color:var(--muted);line-height:1.55;word-break:keep-all}
 /* v18 — 선택삭제(다중 선택 후 일괄 삭제)
    헤더 맨 오른쪽 위 버튼 → 선택 모드. 카드마다 왼쪽 체크박스, 아래 고정 바에서 삭제. */
 .hero-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto;min-width:0}
-.seldel-btn{border:1px solid var(--rose);background:var(--rose);color:var(--on-rose);font:inherit;font-size:11px;font-weight:800;letter-spacing:-.03em;border-radius:999px;padding:7px 12px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(198,81,122,.24);-webkit-appearance:none;appearance:none}
+.seldel-btn{border:1px solid var(--rose);background:var(--rose);color:var(--on-rose);font:inherit;font-size:11px;font-weight:800;letter-spacing:-.03em;border-radius:999px;padding:7px 12px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px var(--accent-shadow);-webkit-appearance:none;appearance:none}
 .seldel-btn:active{transform:scale(.97)}
 .seldel-btn.on{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
 body.selmode #add-rev{display:none}
@@ -852,7 +892,10 @@ body.selmode #add-rev{display:none}
       </div>
       <div class="hero-side">
         <div class="today num" id="today-label"></div>
-        <button class="seldel-btn" id="seldel-btn" type="button" aria-pressed="false">🗑️ 선택삭제</button>
+        <div class="hero-tools">
+          <button class="theme-btn" id="theme-btn" type="button" aria-label="테마 색 고르기" aria-haspopup="dialog">🎨</button>
+          <button class="seldel-btn" id="seldel-btn" type="button" aria-pressed="false">🗑️ 선택삭제</button>
+        </div>
       </div>
     </div>
     <div class="summary" id="summary"></div>
@@ -960,15 +1003,30 @@ body.selmode #add-rev{display:none}
         <button class="btn small solid" id="inc-apply" type="button">적용</button>
       </div>
       <p class="period-line" id="inc-range-line"></p>
-      <div id="income-hero"></div>
-      <div id="card-status"></div>
-      <div id="composition"></div>
-      <div id="point-card"></div>
-      <div class="view-head sub">
-        <h3>내역</h3>
-        <button class="btn small" id="add-side" type="button">+ 내역 추가</button>
+      <div class="inc-viewbar">
+        <label class="inc-pick">
+          <span class="f-label">볼 항목</span>
+          <select id="inc-view-sel" aria-label="현황에서 볼 항목"><option value="all">📊 전체 보기</option></select>
+          <span class="inc-chev" aria-hidden="true">▾</span>
+        </label>
+        <button type="button" class="btn small ghost" id="inc-order-open">⇅ 순서 변경</button>
       </div>
-      <div id="side-list"></div>
+      <div id="inc-sections">
+        <div class="inc-sec" data-sec="hero"><div id="income-hero"></div></div>
+        <div class="inc-sec" data-sec="cards"><div id="card-status"></div></div>
+        <div class="inc-sec" data-sec="expense"><div id="cmp-host-expense"></div></div>
+        <div class="inc-sec" data-sec="pay"><div id="cmp-host-pay"></div></div>
+        <div class="inc-sec" data-sec="income"><div id="cmp-host-income"></div></div>
+        <div class="inc-sec" data-sec="review"><div id="cmp-host-review"></div></div>
+        <div class="inc-sec" data-sec="point"><div id="point-card"></div></div>
+        <div class="inc-sec" data-sec="side">
+          <div class="view-head sub">
+            <h3>내역</h3>
+            <button class="btn small" id="add-side" type="button">+ 내역 추가</button>
+          </div>
+          <div id="side-list"></div>
+        </div>
+      </div>
     </section>
 
     <section id="view-match" class="view" hidden>
@@ -1156,6 +1214,33 @@ body.selmode #add-rev{display:none}
     </div>
     <p class="hint" style="margin:0 2px 12px">카드마다 <b>목표 실적 금액</b>과 <b>실적 기간</b>을 넣어 두면, 생활비·리뷰 선결제에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</p>
     <div id="card-body"></div>
+  </div>
+</div>
+
+<div class="sheet" id="theme-sheet" hidden>
+  <div class="sheet-bg" data-thclose="1"></div>
+  <div class="sheet-panel th-panel" role="dialog" aria-modal="true" aria-labelledby="theme-title">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <h2 id="theme-title">테마 색</h2>
+      <button class="x" type="button" data-thclose="1" aria-label="닫기">✕</button>
+    </div>
+    <p class="hint" style="margin:0 2px 12px">마음에 드는 색을 누르면 <b>앱 전체 색이 바로</b> 바뀌어요. 고른 색은 저장되고 💾 백업에도 함께 담겨요.</p>
+    <div class="th-grid" id="theme-grid"></div>
+    <p class="th-tip">🎨 버튼은 어느 탭에서든 위쪽에 있어요. 지금 고른 색: <b id="theme-now">블러쉬</b></p>
+  </div>
+</div>
+
+<div class="sheet" id="order-sheet" hidden>
+  <div class="sheet-bg" data-oclose="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="order-title">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <h2 id="order-title">현황 순서 변경</h2>
+      <button class="x" type="button" data-oclose="1" aria-label="닫기">✕</button>
+    </div>
+    <p class="hint" style="margin:0 2px 12px">자주 보는 항목을 <b>맨 위</b>로 올려 두세요. ▲▼를 누르면 한 칸씩 움직이고, 바꾼 순서는 저장돼서 앱을 다시 열어도 그대로예요.</p>
+    <div id="order-body"></div>
   </div>
 </div>
 
@@ -1891,6 +1976,8 @@ function normOut(o){
 }
 function loadAll(){
   loadCards();                       /* v21 — 기록보다 먼저 카드 목록을 읽어 cardId를 풀 수 있게 */
+  loadSecOrder();                    /* v22 — 현황 섹션 순서(백업 복원 때도 여기서 다시 읽는다) */
+  loadTheme();                       /* v22 — 테마 색(백업 복원 때도 다시 칠한다) */
   reviews=lsAll('rev_').map(readJSON).filter(Boolean).map(normRev);
   entries=lsAll('side_').concat(lsAll('ent_')).map(function(k){
     var o=readJSON(k);
@@ -2431,7 +2518,7 @@ function closeCardSheet(){
   var s=$('#card-sheet');
   if(!s||s.hidden)return;
   s.hidden=true;
-  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden)document.body.style.overflow='';
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#order-sheet').hidden&&$('#theme-sheet').hidden)document.body.style.overflow='';
   renderCardChips();
 }
 function cardFormSave(){
@@ -2527,7 +2614,7 @@ function backupPromptWanted(){
   return true;
 }
 function anySheetOpen(){
-  var ids=['#sheet','#tag-sheet','#backup-sheet','#card-sheet','#paid-sheet','#acct-sheet'];
+  var ids=['#sheet','#tag-sheet','#backup-sheet','#card-sheet','#order-sheet','#theme-sheet','#paid-sheet','#acct-sheet'];
   for(var i=0;i<ids.length;i++){var e=$(ids[i]);if(e&&!e.hidden)return true;}
   return false;
 }
@@ -2542,7 +2629,7 @@ function openBackupPrompt(){
 }
 function closeBackupPrompt(){
   $('#backup-prompt').hidden=true;
-  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#card-sheet').hidden)document.body.style.overflow='';
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#card-sheet').hidden&&$('#order-sheet').hidden&&$('#theme-sheet').hidden)document.body.style.overflow='';
 }
 function maybeBackupPrompt(){
   if(!backupPromptWanted())return;
@@ -2563,19 +2650,281 @@ $('#bp-later').addEventListener('click',dismissBackupPrompt);
 $('#bp-bg').addEventListener('click',dismissBackupPrompt);
 
 function renderComposition(){
-  var host=$('#composition');
-  if(!host)return;
+  if(!$('#inc-sections'))return;
   var P=incPeriod();
-  /* v14 — 생활비(순수지출) 바로 아래에 결제수단별 지출 */
-  var scopes=['expense'];
-  if(entries.some(function(e){return e.type==='expense'&&inPeriod(e.date,P);}))scopes.push('pay');
-  scopes.push('income','review');
-  host.innerHTML=scopes.map(function(s){return cmpCardHTML(s,P);}).join('');
-  $$('.cmp-item.open',host).forEach(function(r){setCmpOpen(r,true,false);});
+  /* v22 — 구성 카드를 섹션마다 따로 그린다. 순서·숨김은 renderIncView가 맡는다 */
+  ['expense','pay','income','review'].forEach(function(s){
+    var box=$('#cmp-host-'+s);
+    if(!box)return;
+    box.innerHTML=cmpCardHTML(s,P);
+  });
+  $$('.cmp-item.open',$('#inc-sections')).forEach(function(r){setCmpOpen(r,true,false);});
+}
+/* ---------- v22 — 현황에서 볼 항목 고르기 · 섹션 순서 바꾸기 ----------
+   현황의 카드·구성을 섹션 하나씩으로 나눠 두고, 사용자가 정한 순서(income_section_order_v1)대로
+   #inc-sections 안에 다시 붙인다. 콤보박스에서 한 섹션만 골라 볼 수 있고,
+   ⇅ 순서 변경 시트에서 ▲▼로 우선순위를 바꾸면 그 순서가 저장돼 앱을 다시 열어도 그대로다. */
+var SEC_ORDER_KEY='income_section_order_v1';
+var SEC_META=[
+  {id:'hero',label:'📊 현금 흐름'},
+  {id:'cards',label:'💳 카드 실적 현황'},
+  {id:'expense',label:'💸 생활비(순수지출) 구성'},
+  {id:'pay',label:'💳 결제수단별 지출'},
+  {id:'income',label:'💰 수입 구성'},
+  {id:'review',label:'🛍️ 리뷰지출 구성'},
+  {id:'point',label:'🎟️ 포인트·쿠폰 사용'},
+  {id:'side',label:'📋 기간 내역'}
+];
+var SEC_DEFAULT_ORDER=SEC_META.map(function(s){return s.id;});
+var secOrder=SEC_DEFAULT_ORDER.slice();
+var incView='all';        /* 'all' | 섹션 id — 앱을 새로 열면 '전체 보기'로 시작한다 */
+function secMeta(id){
+  for(var i=0;i<SEC_META.length;i++)if(SEC_META[i].id===id)return SEC_META[i];
+  return null;
+}
+/* 저장된 순서를 읽는다. 모르는 id는 버리고, 빠진 섹션은 기본 자리 순서대로 뒤에 붙인다 */
+function loadSecOrder(){
+  var d=readJSON(SEC_ORDER_KEY),out=[];
+  if(Array.isArray(d))d.forEach(function(id){
+    id=String(id==null?'':id);
+    if(secMeta(id)&&out.indexOf(id)<0)out.push(id);
+  });
+  SEC_DEFAULT_ORDER.forEach(function(id){if(out.indexOf(id)<0)out.push(id);});
+  secOrder=out;
+  return secOrder;
+}
+function saveSecOrder(){
+  if(!store.set(SEC_ORDER_KEY,JSON.stringify(secOrder)))toast('현황 순서를 저장하지 못했어요');
+}
+/* 전체 보기에서 이 섹션이 보일 만한 내용이 있는지(결제수단·포인트는 기록이 있을 때만) */
+function secHasContent(id,P){
+  if(id==='pay')return entries.some(function(e){return e.type==='expense'&&inPeriod(e.date,P);});
+  if(id==='point')return pointEntries().length>0;
+  return true;
+}
+function secEl(id){
+  var host=$('#inc-sections');
+  return host?host.querySelector('[data-sec="'+id+'"]'):null;
+}
+function renderIncView(){
+  var host=$('#inc-sections');
+  if(!host)return;
+  var sel=$('#inc-view-sel');
+  var want=[['all','📊 전체 보기']].concat(SEC_META.map(function(s){return [s.id,s.label];}));
+  if(sel){
+    var sig=want.map(function(w){return w.join('|');}).join(';');
+    if(sel.getAttribute('data-sig')!==sig){
+      sel.innerHTML=want.map(function(w){
+        return '<option value="'+w[0]+'">'+esc(w[1])+'</option>';
+      }).join('');
+      sel.setAttribute('data-sig',sig);
+    }
+    var ok=false;
+    want.forEach(function(w){if(w[0]===incView)ok=true;});
+    if(!ok)incView='all';
+    sel.value=incView;
+  }
+  secOrder.forEach(function(id){
+    var el=secEl(id);
+    if(el)host.appendChild(el);
+  });
+  var P=incPeriod();
+  SEC_META.forEach(function(s){
+    var el=secEl(s.id);
+    if(!el)return;
+    el.hidden=(incView==='all')?!secHasContent(s.id,P):(incView!==s.id);
+  });
+}
+/* ⇅ 순서 변경 시트 — ▲▼ 한 번에 한 칸, 맨 위/아래에서는 버튼이 꺼진다 */
+function renderOrderSheet(){
+  var host=$('#order-body');
+  if(!host)return;
+  host.innerHTML='<div class="ord-list">'+secOrder.map(function(id,i){
+    var m=secMeta(id),label=m?m.label:id;
+    return '<div class="ord-row">'+
+      '<span class="ord-n num">'+(i+1)+'</span>'+
+      '<span class="ord-l">'+esc(label)+'</span>'+
+      '<span class="ord-btns">'+
+        '<button type="button" class="ord-mv" data-omv="up" data-oid="'+esc(id)+'" aria-label="'+esc(label)+' 위로"'+(i===0?' disabled':'')+'>▲</button>'+
+        '<button type="button" class="ord-mv" data-omv="down" data-oid="'+esc(id)+'" aria-label="'+esc(label)+' 아래로"'+(i===secOrder.length-1?' disabled':'')+'>▼</button>'+
+      '</span>'+
+    '</div>';
+  }).join('')+'</div>'+
+  '<div class="ord-acts"><button type="button" class="btn ghost" id="ord-reset">기본 순서로 초기화</button><button type="button" class="btn solid" id="ord-done">완료</button></div>'+
+  '<p class="hint" style="margin:10px 2px 0">바꾼 순서는 이 기기에 저장되고, <b>💾 백업</b> 파일에도 함께 담겨요.</p>';
+}
+function openOrderSheet(){
+  renderOrderSheet();
+  $('#order-sheet').hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closeOrderSheet(){
+  var s=$('#order-sheet');
+  if(!s||s.hidden)return;
+  s.hidden=true;
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#card-sheet').hidden)document.body.style.overflow='';
+}
+function secMove(id,dir){
+  var i=secOrder.indexOf(id);
+  if(i<0)return;
+  var j=(dir==='up')?i-1:i+1;
+  if(j<0||j>=secOrder.length)return;
+  var t=secOrder[i];secOrder[i]=secOrder[j];secOrder[j]=t;
+  saveSecOrder();
+  renderOrderSheet();
+  renderIncome();
+}
+$('#inc-view-sel').addEventListener('change',function(e){
+  incView=e.target.value||'all';
+  renderIncome();
+});
+$('#inc-order-open').addEventListener('click',openOrderSheet);
+$('#order-sheet').addEventListener('click',function(e){
+  if(e.target.closest('[data-oclose]')||e.target.closest('#ord-done')){closeOrderSheet();return;}
+  if(e.target.closest('#ord-reset')){
+    secOrder=SEC_DEFAULT_ORDER.slice();
+    saveSecOrder();
+    renderOrderSheet();
+    renderIncome();
+    toast('현황 순서를 기본으로 되돌렸어요');
+    return;
+  }
+  var b=e.target.closest('[data-omv]');
+  if(b)secMove(b.getAttribute('data-oid'),b.getAttribute('data-omv'));
+});
+/* ---------- v22 — 🎨 테마 색: 파스텔 10색 ----------
+   ac 에센트(a)·진한 톤(a2)·은은한 배경(soft)·테두리(line)·검색창(f1/f2)·에센트 위 글자(on).
+   라이트·다크 두 별을 두고, prefers-color-scheme 이 바뀌면 다시 칠한다. */
+var THEME_KEY='theme_color_v1';
+var THEMES=[
+  {id:'blush',name:'블러쉬',
+   light:{a:'#bf4c73',a2:'#a83f65',soft:'#fbe0ea',line:'#f3c8d8',f1:'#fff4f8',f2:'#fff0f5',on:'#ffffff'},
+   dark:{a:'#ff8fb0',a2:'#ffb0c6',soft:'#3a1f29',line:'#4d2b38',f1:'#2b1c23',f2:'#34202a',on:'#2b1219'}},
+  {id:'peach',name:'피치',
+   light:{a:'#b95a43',a2:'#a04a36',soft:'#fdeae2',line:'#f7cfc2',f1:'#fff5ef',f2:'#fff0e7',on:'#ffffff'},
+   dark:{a:'#ffab8f',a2:'#ffc4ae',soft:'#3a241d',line:'#4e3128',f1:'#2b1f19',f2:'#34251e',on:'#2c120b'}},
+  {id:'butter',name:'버터',
+   light:{a:'#94702a',a2:'#7d5d1c',soft:'#fbf3d9',line:'#efe0b0',f1:'#fffaea',f2:'#fff6dd',on:'#ffffff'},
+   dark:{a:'#eac97a',a2:'#f2d99b',soft:'#332b18',line:'#4a3d22',f1:'#2b2517',f2:'#342c1c',on:'#2a2110'}},
+  {id:'sage',name:'세이지',
+   light:{a:'#3f7a5a',a2:'#33634a',soft:'#e6f2ea',line:'#c3ddcc',f1:'#f2faf5',f2:'#eaf7f0',on:'#ffffff'},
+   dark:{a:'#8fd3ad',a2:'#b4e6c9',soft:'#1c2c23',line:'#2c4436',f1:'#1b2822',f2:'#22352b',on:'#0f2419'}},
+  {id:'aqua',name:'아쿠아',
+   light:{a:'#2f7f96',a2:'#246578',soft:'#e3f4f8',line:'#bfe2ec',f1:'#f1fafc',f2:'#e8f6fa',on:'#ffffff'},
+   dark:{a:'#86d3e6',a2:'#aee6f2',soft:'#16282e',line:'#24404a',f1:'#15252a',f2:'#1c3138',on:'#0a222a'}},
+  {id:'peri',name:'페리윙클',
+   light:{a:'#5b6fc4',a2:'#47579f',soft:'#e9edfb',line:'#cdd6f5',f1:'#f5f7ff',f2:'#eef1fe',on:'#ffffff'},
+   dark:{a:'#a3b4ff',a2:'#c3cfff',soft:'#1e2238',line:'#2f3757',f1:'#1d2133',f2:'#262c45',on:'#12162e'}},
+  {id:'lav',name:'라벤더',
+   light:{a:'#8a63c0',a2:'#6f4da1',soft:'#f1eafb',line:'#ddcef3',f1:'#f9f6fe',f2:'#f3edfd',on:'#ffffff'},
+   dark:{a:'#c9a8f5',a2:'#ddc7fa',soft:'#2a2038',line:'#40305a',f1:'#262036',f2:'#302846',on:'#20122e'}},
+  {id:'mauve',name:'로즈모브',
+   light:{a:'#a4547d',a2:'#86406a',soft:'#f8e8f0',line:'#eccbdc',f1:'#fdf5f9',f2:'#fbebf3',on:'#ffffff'},
+   dark:{a:'#e6a0c1',a2:'#f1c3d8',soft:'#33212b',line:'#4b2f3d',f1:'#2c1f26',f2:'#38272f',on:'#2a1220'}},
+  {id:'matcha',name:'말차',
+   light:{a:'#64742c',a2:'#4f5c22',soft:'#f0f4dc',line:'#dbe5b8',f1:'#f8faee',f2:'#f3f7e4',on:'#ffffff'},
+   dark:{a:'#c2d47a',a2:'#d8e6a6',soft:'#262b18',line:'#3b4225',f1:'#232816',f2:'#2c321d',on:'#1c210f'}},
+  {id:'latte',name:'라떼',
+   light:{a:'#8f6a49',a2:'#745436',soft:'#f7eee4',line:'#e8d5c0',f1:'#fdf8f2',f2:'#fbf2e8',on:'#ffffff'},
+   dark:{a:'#dab894',a2:'#ebd0b3',soft:'#2c241c',line:'#44372b',f1:'#282219',f2:'#322a20',on:'#241a11'}}
+];
+var themeId='blush';
+var themeMQ=(window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null);
+function themeById(id){for(var I=0;I<THEMES.length;I++)if(THEMES[I].id===id)return THEMES[I];return null;}
+function themeScheme(){return (themeMQ&&themeMQ.matches)?'dark':'light';}
+function hexRGBA(hex,alpha){
+  var h=String(hex||'').replace('#','');
+  if(h.length===3)h=h.charAt(0)+h.charAt(0)+h.charAt(1)+h.charAt(1)+h.charAt(2)+h.charAt(2);
+  var r=parseInt(h.slice(0,2),16)||0,g=parseInt(h.slice(2,4),16)||0,b=parseInt(h.slice(4,6),16)||0;
+  return 'rgba('+r+','+g+','+b+','+alpha+')';
+}
+function applyTheme(id){
+  var t=themeById(id)||THEMES[0];
+  var scheme=themeScheme(),c=t[scheme];
+  var st=document.documentElement.style;
+  st.setProperty('--rose',c.a);
+  st.setProperty('--rose-2',c.a2);
+  st.setProperty('--rose-soft',c.soft);
+  st.setProperty('--rose-line',c.line);
+  st.setProperty('--on-rose',c.on);
+  st.setProperty('--accent',c.a);
+  st.setProperty('--accent-2',c.a2);
+  st.setProperty('--accent-soft',c.soft);
+  st.setProperty('--accent-border',c.line);
+  st.setProperty('--accent-on',c.on);
+  st.setProperty('--accent-shadow',hexRGBA(c.a,scheme==='dark'?0.30:0.28));
+  st.setProperty('--accent-shadow-soft',hexRGBA(c.a,scheme==='dark'?0.14:0.10));
+  st.setProperty('--search-bg',c.f1);
+  st.setProperty('--search-bg-focus',c.f2);
+  st.setProperty('--search-line',hexRGBA(c.a,scheme==='dark'?0.62:0.55));
+  st.setProperty('--search-ring',hexRGBA(c.a,scheme==='dark'?0.20:0.16));
+  st.setProperty('--glow',hexRGBA(c.a,0.10));
+  st.setProperty('--shadow',scheme==='dark'?'0 10px 24px rgba(0,0,0,.38)':'0 10px 24px '+hexRGBA(c.a,0.10));
+  themeId=t.id;
+  return t;
+}
+function loadTheme(){
+  var v=String(store.get(THEME_KEY)||'');
+  themeId=themeById(v)?v:THEMES[0].id;
+  applyTheme(themeId);
+  return themeId;
+}
+function setTheme(id){
+  var t=themeById(id);
+  if(!t)return;
+  themeId=t.id;
+  if(!store.set(THEME_KEY,t.id))toast('테마 색을 저장하지 못했어요');
+  applyTheme(t.id);
+  var now=$('#theme-now');
+  if(now)now.textContent=t.name;
+}
+function renderThemeSheet(){
+  var host=$('#theme-grid');
+  if(!host)return;
+  var sch=themeScheme();
+  host.innerHTML=THEMES.map(function(t){
+    var c=t[sch],on=(t.id===themeId);
+    return '<button type="button" class="th-cell'+(on?' on':'')+'" data-theme="'+t.id+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(t.name)+'">'+
+      '<span class="th-dot" style="background:'+c.a+';color:'+c.on+'">'+(on?'✓':'')+'</span>'+
+      '<span class="th-name">'+esc(t.name)+'</span>'+
+    '</button>';
+  }).join('');
+  var now=$('#theme-now'),cur=themeById(themeId);
+  if(now)now.textContent=cur?cur.name:'';
+}
+function openThemeSheet(){
+  renderThemeSheet();
+  $('#theme-sheet').hidden=false;
+  document.body.style.overflow='hidden';
+}
+function closeThemeSheet(){
+  var s=$('#theme-sheet');
+  if(!s||s.hidden)return;
+  s.hidden=true;
+  if($('#sheet').hidden&&$('#tag-sheet').hidden&&$('#backup-sheet').hidden&&$('#card-sheet').hidden&&$('#order-sheet').hidden)document.body.style.overflow='';
+}
+$('#theme-btn').addEventListener('click',openThemeSheet);
+$('#theme-sheet').addEventListener('click',function(e){
+  if(e.target.closest('[data-thclose]')){closeThemeSheet();return;}
+  var b=e.target.closest('[data-theme]');
+  if(!b)return;
+  setTheme(b.getAttribute('data-theme'));
+  renderThemeSheet();
+});
+if(themeMQ){
+  var onScheme=function(){applyTheme(themeId);if(!$('#theme-sheet').hidden)renderThemeSheet();};
+  if(themeMQ.addEventListener)themeMQ.addEventListener('change',onScheme);
+  else if(themeMQ.addListener)themeMQ.addListener(onScheme);
 }
 /* 상단 4칸을 누르면 그 구성 카드로 이동 */
 function focusCmp(scope){
   var card=$('#cmp-'+scope);
+  /* v22 — 콤보박스에서 다른 항목만 보고 있으면 전체 보기로 돌아간 뒤 그 카드로 간다 */
+  if(!card||card.offsetParent===null){
+    incView='all';
+    renderIncome();
+    card=$('#cmp-'+scope);
+  }
   if(!card)return;
   try{if(card.scrollIntoView)card.scrollIntoView({behavior:'smooth',block:'start'});}catch(e){}
   card.classList.add('flash');
@@ -4496,6 +4845,7 @@ function renderIncome(){
   }else{
     host.innerHTML=list.map(entryRowHTML).join('');
   }
+  renderIncView();   /* v22 — 저장된 순서대로 붙이고, 콤보박스에서 고른 섹션만 보여 준다 */
 }
 /* ---------- 🎟️ 포인트·쿠폰 사용 (수입·지출 합계와 따로) ---------- */
 var POINT_LABEL='포인트,쿠폰';
@@ -4533,8 +4883,9 @@ function renderPointCard(P){
   if(!host)return;
   if(!P)P=incPeriod();
   var all=pointEntries();
-  /* v14 — 포인트·쿠폰은 지출 결제수단으로 기록한다. 예전 point 기록이 없으면 카드가 자리를 차지하지 않는다 */
-  if(!all.length){host.innerHTML='';return;}
+  /* v14 — 포인트·쿠폰은 지출 결제수단으로 기록한다. 예전 point 기록이 없으면 카드가 자리를 차지하지 않는다.
+     v22 — 콤보박스에서 '포인트·쿠폰'을 직접 골랐으면 기록이 없어도 빈 카드를 보여 준다 */
+  if(!all.length&&incView!=='point'){host.innerHTML='';return;}
   var month=all.filter(function(e){return inPeriod(e.date,P);});
   var plabel=(P.months===1&&P.from)?(Number(String(P.from).slice(5,7))+'월'):'기간';
   var open=!!S.pointOpen;
@@ -4562,7 +4913,7 @@ $('#point-card').addEventListener('click',function(e){
   if(en)openSheet('point',en);
 });
 
-$('#composition').addEventListener('click',function(e){
+$('#inc-sections').addEventListener('click',function(e){
   var mg=e.target.closest('[data-cmp-manage]');
   if(mg){openTagSheet(mg.getAttribute('data-cmp-manage'));return;}
   var pick=e.target.closest('[data-bd-kind]');
@@ -6534,7 +6885,7 @@ if(bulkBody)bulkBody.addEventListener('keydown',function(e){
 var BK_FORMAT='review-ledger-backup';
 var BK_VERSION=1;
 var BK_PREFIXES=['rev_','side_','ent_','out_'];
-var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1','cards_v1'];   /* v21 — 카드 설정도 백업에 */
+var BK_SINGLES=['custom_tags_v1','recent_tags_v1','pending_deposits_v1','pending_expenses_v1','ledger_seeded_v2','due_default_v1','planned_ack_v1','cards_v1','income_section_order_v1','theme_color_v1'];   /* v22 — 카드 설정·현황 순서·테마 색도 백업에 */
 var localBackup={exists:false,saved_at:'',counts:{},photos:0};
 var backupTimer=null;
 var underBkRestore=false;      /* 복원 중에는 자동 백업을 이중으로 걸지 않는다 */
@@ -6729,7 +7080,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v21</b> · 2026-12-13 — <b>💳 카드 실적</b>을 챙길 수 있어요. 현황 탭 맨 위 <b>카드 실적 현황</b>에서 카드마다 목표 금액과 실적 기간(매월 1일~말일 / 매월 N일 기준 / 직접 기간)을 넣어 두면 <b>달성 완료·미달성(남은 금액)</b>이 게이지로 보여요. 생활비·리뷰 선결제에서 쓴 카드를 고르면 그 카드 실적에 자동으로 더해지고, 첫 화면 검색창도 더 눈에 띄게 바꿨어요. 매주 <b>일요일 저녁 7시</b>가 지나면 <b>데이터 백업 팝업</b>이 떠서 한 번에 저장할 수 있어요. (v20의 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v22</b> · 2026-12-13 — <b>💰 현황</b> 탭에서 <b>볼 항목 콤보박스</b>로 보고 싶은 것만 골라 볼 수 있어요. 기간 아래 <b>⇅ 순서 변경</b>을 누르면 현금 흐름·카드 실적·생활비 구성·결제수단별 지출·수입 구성·리뷰지출 구성·포인트·쿠폰·기간 내역의 순서를 ▲▼로 바꿀 수 있어요. 오른쪽 위 <b>🎨</b>를 누르면 <b>파스텔 10색</b> 중에서 앱 전체 색을 바로 바꿀 수 있고, 바꾼 순서와 색은 저장돼 다시 열어도 그대로예요(JSON 백업에도 담김). (v21의 카드 실적·일요일 백업 팝업, v20 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -7099,7 +7450,11 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
 /* 저장값이 다른 기기/도딩 쪽에서 바뀌면 화면 다시 그리기 */
 window.addEventListener('storage',function(ev){
   if(!ev.key)return;
-  if(ev.key===CARDS_KEY){
+  if(ev.key===SEC_ORDER_KEY){
+    loadSecOrder();renderIncome();
+  }else if(ev.key===THEME_KEY){
+    loadTheme();renderThemeSheet();
+  }else if(ev.key===CARDS_KEY){
     loadCards();renderCardStatus();renderCardChips();renderCardSheet();renderLedger();
   }else if(ev.key===TAGS_KEY){
     renderFilters();renderFormChips();renderManageSheet();renderLedger();
