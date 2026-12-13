@@ -145,7 +145,9 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .search input::placeholder{color:var(--rose);opacity:.72;font-weight:700}
 /* v24 — 검색어를 한 번에 지우는 오른쪽 끝 ✕ (검색어가 있을 때만 보인다) */
 .search input[type=search]::-webkit-search-cancel-button,.search input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
-.search .q-clear{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:21px;height:21px;min-width:21px;border:0;border-radius:50%;background:var(--rose);color:var(--on-rose);font:inherit;font-size:10.5px;font-weight:900;line-height:1;padding:0;margin-left:2px;cursor:pointer;letter-spacing:0;-webkit-appearance:none;appearance:none}
+.search .q-clear{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:24px;height:24px;min-width:24px;border:0;border-radius:50%;background:var(--rose);color:var(--on-rose);font:inherit;font-size:11px;font-weight:900;line-height:1;padding:0;margin-left:2px;cursor:pointer;letter-spacing:0;-webkit-appearance:none;appearance:none;box-shadow:0 1px 3px rgba(122,32,62,.25)}
+.search .q-clear::before{content:'';position:absolute;inset:-9px;border-radius:50%}
+.search .q-clear:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .search .q-clear[hidden]{display:none}
 .search .q-clear:active{transform:scale(.92)}
 .filters{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;min-width:0}
@@ -213,6 +215,12 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 
 /* fab */
 .fab{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;border:0;border-radius:999px;background:linear-gradient(135deg,var(--rose-2),var(--rose));color:var(--on-rose);font:inherit;font-weight:800;font-size:13.5px;padding:13px 18px;box-shadow:0 10px 24px rgba(198,81,122,.32);cursor:pointer;letter-spacing:-.01em}
+.top-btn{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:39;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--paper);color:var(--rose);font:inherit;font-size:19px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 8px 20px rgba(60,20,35,.16);opacity:0;visibility:hidden;transform:translateY(10px) scale(.9);pointer-events:none;transition:opacity .18s ease,transform .2s ease,visibility .18s;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.top-btn.on{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.top-btn:active{transform:scale(.93)}
+.top-btn:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+body.selmode .top-btn{bottom:calc(102px + env(safe-area-inset-bottom))}
+html[data-mode="dark"] .top-btn{background:var(--paper2);box-shadow:0 8px 20px rgba(0,0,0,.5)}
 
 /* income */
 .income-hero{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:15px 14px;box-shadow:var(--shadow);margin-bottom:10px;position:relative;overflow:hidden}
@@ -288,6 +296,22 @@ html[data-mode="dark"]{
 .cmp-detail{overflow:hidden;max-height:0;transition:max-height .24s ease}
 .cmp-empty{margin:2px 2px 2px;font-size:11.5px;color:var(--muted);line-height:1.55;word-break:keep-all}
 .cmp-tip{margin:9px 2px 0;padding-top:8px;border-top:1px dashed var(--line2);font-size:10.5px;color:var(--muted);line-height:1.45}
+/* v27 — 그래프/항목을 누르면 열리는 내역 시트 */
+.ds-sheet .sheet-panel{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.ds-meta{margin:-2px 2px 10px;font-size:11px;color:var(--muted);line-height:1.45;word-break:keep-all}
+.ds-sum{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 2px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.ds-sum .ds-total{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.ds-body .bd-list{margin:0}
+.ds-tip{margin:10px 2px 0;font-size:10.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.ds-wait-h{display:flex;align-items:center;gap:5px;margin:12px 2px 0;font-size:10.5px;font-weight:800;color:var(--muted)}
+.ds-wait-h em{font-style:normal;font-size:9.5px;font-weight:800;padding:2px 5px;border-radius:5px;background:var(--amber-bg);color:var(--amber)}
+.cmp-seg{cursor:pointer}
+.cmp-seg:active{opacity:.75}
+.pc-cell[data-pc-detail]{cursor:pointer}
+.pc-cell[data-pc-detail]:active{background:var(--paper2)}
+.pc-mr[data-pc-month]{cursor:pointer}
+.pc-mr[data-pc-month]:active{background:var(--paper2)}
+.card-add-cta{margin-top:6px;display:inline-flex}
 .cmp-note{margin:6px 2px 0;font-size:10.5px;color:var(--muted);line-height:1.45}
 .bd-row.out .bd-amt{color:var(--amber)}
 .cm[data-cmp]{text-align:left;font:inherit;color:inherit;display:block;width:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
@@ -418,7 +442,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-height:42px;font-si
 #f-group-q{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 34px 8px 11px;font:inherit;font-size:12.5px;color:var(--ink);outline:none}
 #f-group-q:focus{border-color:var(--ink2)}
 #f-group-q::-webkit-search-cancel-button{display:none}
-#f-group-q-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:21px;height:21px;border-radius:50%;border:0;background:var(--rose);color:var(--on-rose);font-size:11px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#f-group-q-clear{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:0;background:var(--rose);color:var(--on-rose);font-size:11px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#f-group-q-clear::before{content:'';position:absolute;inset:-9px;border-radius:50%}
+#f-group-q-clear:active{transform:translateY(-50%) scale(.92)}
+#f-group-q-clear:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 #f-group-q-clear[hidden]{display:none}
 /* v26 — 수량만큼 나눠 고르는 카드 칩(칩 안 − 로 한 개씩 줄인다) */
 .chip.card-chip{display:inline-flex;align-items:center;gap:6px}
@@ -771,6 +798,26 @@ span.chip.card-chip{user-select:none}
 .cs-pct{flex:0 0 auto;font-size:11px;font-weight:800;color:var(--ink2)}
 .cs-amt{flex:1;text-align:right;font-size:11.5px;font-weight:700;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cs-cnt{font-size:10px;color:var(--muted);margin-top:3px;text-align:right}
+.cardx .cs-view{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.cs-vchip{flex:0 0 auto;border:1px solid var(--line);background:var(--paper2);color:var(--ink2);font:inherit;font-size:11px;font-weight:800;border-radius:999px;padding:6px 10px;line-height:1.15;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.cs-vchip.on{background:var(--rose);border-color:var(--rose);color:var(--on-rose)}
+.cs-vchip:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.cs-vnote{margin:-2px 2px 8px;font-size:10.5px;color:var(--muted);line-height:1.45;word-break:keep-all}
+.cs-vnote b{color:var(--ink2)}
+.cs-total{display:flex;align-items:baseline;gap:8px;margin-top:6px;min-width:0}
+.cs-tot-l{flex:0 0 auto;font-size:10.5px;font-weight:700;color:var(--muted)}
+.cs-sum{flex:1;text-align:right;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-ref{margin-top:3px;font-size:10px;color:var(--muted);text-align:right;line-height:1.4;word-break:keep-all}
+.cs-ref b{color:var(--ink2);font-weight:800}
+.cs-ref .ok{color:var(--mint);font-weight:800;font-style:normal}
+.cs-ref .bad{color:var(--rose);font-weight:800;font-style:normal}
+.cs-empty-box{border:1px dashed var(--rose-line);border-radius:12px;background:var(--paper2);padding:12px 12px 11px;text-align:center}
+.cs-et{margin:0 0 4px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.cs-es{margin:0 0 10px;font-size:10.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.cs-ebtn{margin:0 auto;display:inline-flex}
+.cs[data-cardsheet]{cursor:pointer}
+.cs[data-cardsheet]:active{background:var(--rose-soft)}
+.cs-go{flex:0 0 auto;margin-left:2px;font-size:14px;font-weight:800;color:var(--muted)}
 .cs-empty b{color:var(--ink2)}
 .card-hint{margin:6px 1px 0;font-size:10.5px;color:var(--muted);line-height:1.55;word-break:keep-all}
 .linkbtn{border:0;background:none;color:var(--rose);font:inherit;font-weight:800;padding:0;text-decoration:underline;cursor:pointer}
@@ -825,6 +872,15 @@ span.chip.card-chip{user-select:none}
 .inc-nav select#month-sel{width:auto;max-width:168px;font-size:11.5px;font-weight:700;padding:6px 8px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink2)}
 .cal-nav.sm{width:26px;height:26px;font-size:9px;border-radius:8px;padding:0}
 .inc-periods{margin:0 0 8px}
+/* v27 — 현황 맨 위 카드 실적 바로가기 */
+.cardjump{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 9px;padding:9px 11px;border:1px solid var(--rose-line);border-radius:12px;background:var(--paper);color:inherit;font:inherit;text-align:left;cursor:pointer;box-shadow:var(--shadow);min-width:0;-webkit-appearance:none;appearance:none}
+.cardjump:active{transform:scale(.995)}
+.cardjump .cj-ico{flex:0 0 auto;font-size:14px;line-height:1}
+.cardjump .cj-t{flex:0 0 auto;font-size:12.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.cardjump .cj-s{flex:1;min-width:0;text-align:right;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardjump .cj-go{flex:0 0 auto;font-size:15px;font-weight:800;color:var(--rose)}
+.cardjump.flash{animation:cjflash 1.1s ease}
+@keyframes cjflash{0%{box-shadow:0 0 0 3px var(--rose-line)}70%{box-shadow:0 0 0 3px var(--rose-line)}100%{box-shadow:var(--shadow)}}
 .inc-custom{display:flex;align-items:center;gap:6px;margin:0 0 8px;flex-wrap:wrap;min-width:0}
 .inc-custom input{flex:1 1 104px;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:9px;padding:7px 9px;font:inherit;font-size:12px}
 .inc-custom .btn{flex:0 0 auto}
@@ -1130,6 +1186,12 @@ function paintTheme(id,mode){
         <button class="btn small solid" id="inc-apply" type="button">적용</button>
       </div>
       <p class="period-line" id="inc-range-line"></p>
+      <button class="cardjump" id="card-jump" type="button">
+        <span class="cj-ico" aria-hidden="true">💳</span>
+        <span class="cj-t">카드 실적</span>
+        <span class="cj-s" id="card-jump-s">이번 실적 기간</span>
+        <span class="cj-go" aria-hidden="true">›</span>
+      </button>
       <div class="inc-viewbar">
         <label class="inc-pick">
           <span class="f-label">볼 항목</span>
@@ -1189,6 +1251,8 @@ function paintTheme(id,mode){
 </div>
 
 <button class="fab" id="add-rev">+ 추가</button>
+<!-- v27 — 오른쪽 아래 '맨 위로' 버튼(스크롤하면 나타난다) -->
+<button class="top-btn" id="top-btn" type="button" aria-label="맨 위로" title="맨 위로" aria-hidden="true" tabindex="-1"><span aria-hidden="true">↑</span></button>
 
 <!-- v18 — 선택삭제: 선택 모드일 때만 아래에 붙는 고정 바 -->
 <div class="selbar" id="selbar" hidden>
@@ -1236,7 +1300,7 @@ function paintTheme(id,mode){
       <div class="fg" data-for="expense">
         <div class="f"><span class="fl">카테고리 <em>식비·교통비 등 · ＋로 직접 추가</em></span><div class="chiprow wrap" id="g-cats"></div></div>
         <div class="f"><span class="fl">결제수단 <em>현금·카드·포인트 — 다시 누르면 해제</em></span><div class="chiprow" id="g-pays"></div></div>
-        <div class="f"><span class="fl">카드 <em>선택 · 고르면 결제수단이 카드로 바뀌어요</em></span><div class="chiprow wrap" id="g-cards"></div><p class="card-hint" id="g-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="linkbtn" data-cardopen="1">카드 등록</button>에서 실적을 먼저 넣어 두세요.</p></div>
+        <div class="f"><span class="fl">카드 <em>선택 · 고르면 결제수단이 카드로 바뀌어요</em></span><div class="chiprow wrap" id="g-cards"></div><p class="card-hint" id="g-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="btn small solid card-add-cta" data-cardopen="1">+ 카드 등록하기</button></p></div>
         <label class="f"><span class="fl">항목명</span><input id="g-title" type="text" placeholder="예) 장보기" autocomplete="off"></label>
         <div class="row2">
           <label class="f"><span class="fl">금액</span><input id="g-amount" class="num money" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label>
@@ -1303,7 +1367,7 @@ function paintTheme(id,mode){
           <div class="chiprow" id="f-groups"></div></div>
         <div class="f"><span class="fl">카테고리 <em>뷰티·식품 등 · ＋로 직접 추가</em></span><div class="chiprow wrap" id="f-revcats"></div></div>
         <div class="f"><span class="fl">계정</span><div class="chiprow" id="f-accounts"></div><span class="ph-status" id="f-acct-hint" hidden></span></div>
-        <div class="f"><span class="fl">카드 <em id="f-card-lbl">선택 · 고르면 이 카드 실적에 더해져요</em></span><div class="chiprow wrap" id="f-cards"></div><p class="recur-note" id="f-card-note" hidden></p><p class="card-hint" id="f-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="linkbtn" data-cardopen="1">카드 등록</button>에서 실적을 먼저 넣어 두세요.</p></div>
+        <div class="f"><span class="fl">카드 <em id="f-card-lbl">선택 · 고르면 이 카드 실적에 더해져요</em></span><div class="chiprow wrap" id="f-cards"></div><p class="recur-note" id="f-card-note" hidden></p><p class="card-hint" id="f-card-hint" hidden>아직 등록한 카드가 없어요. <button type="button" class="btn small solid card-add-cta" data-cardopen="1">+ 카드 등록하기</button></p></div>
         <div class="f"><span class="fl">배송</span><div class="chiprow" id="f-ships"></div></div>
         <label class="f"><span class="fl">메모</span><input id="f-memo" type="text" placeholder="예) 리뷰비 2,000원 약속" autocomplete="off"></label>
       </div>
@@ -1381,6 +1445,19 @@ function paintTheme(id,mode){
     </div>
     <p class="hint" style="margin:0 2px 12px">자주 보는 항목을 <b>맨 위</b>로 올려 두세요. ▲▼를 누르면 한 칸씩 움직이고, 바꾼 순서는 저장돼서 앱을 다시 열어도 그대로예요.</p>
     <div id="order-body"></div>
+  </div>
+</div>
+
+<div class="sheet ds-sheet" id="detail-sheet" hidden>
+  <div class="sheet-bg" data-dclose="1"></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="ds-title">
+    <div class="grab"></div>
+    <div class="sheet-head acts">
+      <h2 id="ds-title">내역</h2>
+      <div class="sheet-head-acts"><button type="button" class="btn ghost" data-dclose="1" id="ds-close">닫기</button></div>
+    </div>
+    <p class="ds-meta" id="ds-meta"></p>
+    <div id="ds-body"></div>
   </div>
 </div>
 
@@ -2448,7 +2525,7 @@ function cmpCardHTML(scope,P){
   h+='<div class="cmp-stack" role="img" aria-label="'+esc(meta.title+' '+won(total))+'">'+
     groups.map(function(g){
       var pct=total>0?g.v/total*100:0;
-      return '<span class="cmp-seg" style="width:'+pct.toFixed(2)+'%;background:'+cmpColor(scope,g.name)+'" title="'+esc(g.name+' '+cmpPct(pct)+' · '+won(g.v))+'"></span>';
+      return '<span class="cmp-seg" data-cmp-seg="'+esc(g.name)+'" style="width:'+pct.toFixed(2)+'%;background:'+cmpColor(scope,g.name)+'" title="'+esc(g.name+' '+cmpPct(pct)+' · '+won(g.v))+'"></span>';
     }).join('')+'</div>';
   h+='<div class="cmp-list">'+groups.map(function(g){
     var pct=total>0?g.v/total*100:0;
@@ -2462,12 +2539,11 @@ function cmpCardHTML(scope,P){
         '<span class="cmp-chev">▸</span>'+
         '<span class="cmp-track"><span class="cmp-fill" style="width:'+Math.max(pct,.8).toFixed(2)+'%;background:'+cmpColor(scope,g.name)+'"></span></span>'+
       '</button>'+
-      '<div class="cmp-detail">'+cmpDetailHTML(scope,g)+'</div>'+
     '</div>';
   }).join('')+'</div>';
   h+='<p class="cmp-tip">'+(scope==='pay'
-    ?'포인트·쿠폰으로 낸 금액도 지출에 그대로 잡혀요. 항목을 누르면 그 결제수단 내역이 펼쳐져요.'
-    :'항목을 누르면 이 달 내역이 펼쳐져요. 내역을 누르면 바로 수정할 수 있어요.')+'</p>';
+    ?'포인트·쿠폰으로 낸 금액도 지출에 그대로 잡혀요. 항목이나 색 막대를 누르면 그 결제수단 내역이 팝업으로 열려요.'
+    :'항목이나 색 막대를 누르면 그 내역이 팝업으로 열려요. 내역을 누르면 바로 수정할 수 있어요.')+'</p>';
   return h+'</section>';
 }
 /* ---------- v21 — 💳 카드 실적 관리 ----------
@@ -2600,32 +2676,239 @@ function cardTagHTML(id){
   return '<span class="tag cardtag" title="카드 실적에 잡힘"><i class="tdot" style="background:'+esc(col)+'"></i>'+esc(c.name)+'</span>';
 }
 /* 현황 탭 맨 위 — 카드별 달성 현황 */
+/* v27 — 카드 실적 현황을 '이번 실적 기간'과 '현황 기간'으로 골라 본다 */
+var CARDVIEW='cycle';
+function cardViewPeriod(){
+  if(CARDVIEW!=='inc')return null;
+  var P=incPeriod();
+  if(!P)return null;
+  var from=P.from||'',to=P.to||'',days=Number(P.days)||0;
+  if(!days&&from&&to){try{days=Math.round((parseISO(to)-parseISO(from))/86400000)+1;}catch(e){days=0;}}
+  var months=Number(P.months)||Math.max(1,Math.round((days||30)/30));
+  return {from:from,to:to,label:P.sub||P.label||'',months:months,days:days};
+}
 function cardStatusHTML(){
   var h='<section class="cmp-card cardx" id="cmp-cards"><div class="cmp-head"><h3>💳 카드 실적 현황</h3>'+
     '<button type="button" class="btn small ghost" data-cardopen="1">⚙️ 카드 관리</button></div>';
   if(!cards.length){
-    return h+'<div class="cmp-empty cs-empty">아직 등록한 카드가 없어요. <b>⚙️ 카드 관리</b>에서 카드 이름·목표 실적 금액·실적 기간을 넣어 두면, 생활비와 리뷰 선결제에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</div></section>';
+    return h+'<div class="cs-empty-box">'+
+      '<p class="cs-et">💳 아직 등록한 카드가 없어요</p>'+
+      '<p class="cs-es">카드 이름과 한 달 목표 실적 금액을 넣어 두면, 리뷰 선결제·생활비에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</p>'+
+      '<button type="button" class="btn small solid cs-ebtn" data-cardopen="1">+ 카드 등록하기</button>'+
+    '</div></section>';
+  }
+  var vp=cardViewPeriod();
+  h+='<div class="cs-view">'+
+    '<button type="button" class="cs-vchip'+(CARDVIEW==='cycle'?' on':'')+'" data-cardview="cycle" aria-pressed="'+(CARDVIEW==='cycle'?'true':'false')+'">이번 실적 기간</button>'+
+    '<button type="button" class="cs-vchip'+(CARDVIEW==='inc'?' on':'')+'" data-cardview="inc" aria-pressed="'+(CARDVIEW==='inc'?'true':'false')+'">현황 기간</button>'+
+  '</div>';
+  if(CARDVIEW==='inc'){
+    h+='<p class="cs-vnote">📅 현황 탭에서 고른 기간 <b>'+esc(vp?vp.label:'')+'</b> 동안 카드별로 쓴 금액이에요.</p>';
   }
   var rows=cards.map(function(c,i){
-    var per=cardPeriod(c,todayISO());
-    var u=cardUsage(c.id,per);
     var col=cardColorOf(c,i);
-    var pct=c.target>0?u.amt/c.target*100:0;
-    var done=c.target>0&&u.amt>=c.target;
-    var left=c.target>0?Math.max(0,c.target-u.amt):0;
+    if(CARDVIEW==='inc'){
+      var per=vp?{from:vp.from,to:vp.to}:{from:'',to:''};
+      var u=cardUsage(c.id,per);
+      var months=(vp&&vp.months)||1;
+      var avg=months>0?Math.round(u.amt/months):0;
+      var ref='';
+      if(c.target>0){
+        var ok=avg>=c.target;
+        ref='<div class="cs-ref">'+(months>1?months+'개월 기준 ':'')+'월 평균 <b>'+won(avg)+'</b> · 월 목표 '+won(c.target)+' '+
+          '<em class="'+(ok?'ok':'bad')+'">'+(ok?'달성':'미달')+'</em></div>';
+      }
+      return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기">'+
+        '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span><span class="cs-go">›</span></div>'+
+        '<div class="cs-total"><span class="cs-tot-l">기간 사용</span><span class="cs-sum num">'+won(u.amt)+'</span></div>'+
+        '<div class="cs-cnt">'+((u.rev||u.ent)?('리뷰 '+(u.rev||0)+'건 · 생활비 '+(u.ent||0)+'건'):'이 기간에 쓴 기록이 없어요')+'</div>'+
+        ref+
+      '</div>';
+    }
+    var per2=cardPeriod(c,todayISO());
+    var u2=cardUsage(c.id,per2);
+    var pct=c.target>0?u2.amt/c.target*100:0;
+    var done=c.target>0&&u2.amt>=c.target;
+    var left=c.target>0?Math.max(0,c.target-u2.amt):0;
     var badge=c.target>0?(done?'<span class="cs-badge ok">달성 완료</span>':'<span class="cs-badge bad">미달성 · '+fmt(left)+'원 남음</span>'):'<span class="cs-badge">목표 미설정</span>';
-    return '<div class="cs" data-cardstat="'+esc(c.id)+'">'+
-      '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span>'+badge+'</div>'+
-      '<div class="cs-per">'+esc(cardPeriodKind(c))+' · '+esc(per.label)+'</div>'+
+    return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기">'+
+      '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span>'+badge+'<span class="cs-go">›</span></div>'+
+      '<div class="cs-per">'+esc(cardPeriodKind(c))+' · '+esc(per2.label)+'</div>'+
       '<div class="cs-bar"><span class="cs-fill" style="width:'+Math.max(0,Math.min(100,pct)).toFixed(1)+'%;background:'+(done?'var(--mint)':esc(col))+'"></span></div>'+
-      '<div class="cs-nums"><span class="cs-pct num">'+(c.target>0?cmpPct(pct):'—')+'</span><span class="cs-amt num">'+won(u.amt)+' / '+won(c.target)+'</span></div>'+
-      ((u.rev||u.ent)?'<div class="cs-cnt">리뷰 '+(u.rev||0)+'건 · 생활비 '+(u.ent||0)+'건</div>':'')+
+      '<div class="cs-nums"><span class="cs-pct num">'+(c.target>0?cmpPct(pct):'—')+'</span><span class="cs-amt num">'+won(u2.amt)+' / '+won(c.target)+'</span></div>'+
+      ((u2.rev||u2.ent)?'<div class="cs-cnt">리뷰 '+(u2.rev||0)+'건 · 생활비 '+(u2.ent||0)+'건</div>':'')+
     '</div>';
   }).join('');
+  var tip=CARDVIEW==='inc'
+    ? '현황 탭에서 고른 기간 동안의 <b>리뷰 선결제</b>(그 카드로 고른 개수 × 단가)와 <b>생활비</b>를 카드별로 합친 금액이에요. 카드를 안 고른 기록은 어느 카드에도 들어가지 않아요. <b>월 목표</b>는 카드 관리에서 정한 한 달 목표예요.'
+    : '지금 실적 기간 기준이에요. 그 기간 안의 <b>리뷰 선결제</b>는 <b>그 카드로 고른 개수 × 단가</b>, <b>생활비</b>는 그 카드로 낸 금액만 더해요. 카드를 안 고른 기록은 어느 카드 실적에도 들어가지 않아요.';
   return h+'<div class="cs-list">'+rows+'</div>'+
-    '<p class="cmp-tip">지금 실적 기간 기준이에요. 그 기간 안의 <b>리뷰 선결제</b>는 <b>그 카드로 고른 개수 × 단가</b>, <b>생활비</b>는 그 카드로 낸 금액만 더해요. 카드를 안 고른 기록은 어느 카드 실적에도 들어가지 않아요.</p></section>';
+    '<p class="cmp-tip">'+tip+'</p></section>';
 }
-function renderCardStatus(){var host=$('#card-status');if(host)host.innerHTML=cardStatusHTML();}
+function renderCardStatus(){
+  renderCardJump();
+  var host=$('#card-status');if(!host)return;
+  host.innerHTML=cardStatusHTML();
+  Array.prototype.forEach.call(host.querySelectorAll('[data-cardview]'),function(b){
+    b.addEventListener('click',function(){
+      var m=b.getAttribute('data-cardview');
+      if(m&&m!==CARDVIEW){CARDVIEW=m;renderCardStatus();}
+    });
+  });
+}
+/* v27 — 현황 맨 위 '카드 실적' 바로가기: 카드가 없으면 등록 창, 있으면 카드 섹션으로 */
+function renderCardJump(){
+  var b=$('#card-jump'),s=$('#card-jump-s');
+  if(!b)return;
+  var n=cards.length;
+  if(s)s.textContent=n?(n+'장 · '+(CARDVIEW==='inc'?'현황 기간 합계':'이번 실적 기간')):'아직 카드가 없어요 · 눌러서 등록';
+  b.setAttribute('aria-label',n?'카드 실적 현황으로 이동':'카드 등록하기');
+}
+(function(){
+  var b=$('#card-jump');
+  if(!b)return;
+  b.addEventListener('click',function(){
+    if(!cards.length){openCardSheet('');return;}
+    var el=$('#cmp-cards');
+    if(!el)return;
+    var sec=el.closest('[data-sec="cards"]');
+    if(sec&&sec.hidden){
+      incView='cards';
+      renderIncView();
+      renderCardStatus();
+      el=$('#cmp-cards');
+      if(!el)return;
+    }
+    try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){el.scrollIntoView();}
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  });
+})();
+
+/* v27 — 현황의 항목·막대·카드·포인트를 누르면 실제 내역을 바텀시트로 보여 준다 */
+var DS_CTX=null;
+function dsPeriodText(P){
+  if(!P)return '';
+  return P.sub||P.label||'';
+}
+function dsItemsHTML(items,scope,wait){
+  var rows=(items||[]).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amt-a.amt;});
+  var h='<div class="bd-list">'+
+    (rows.length?rows.map(function(it){return cmpItemRowHTML(it,false,scope||'income');}).join(''):'<p class="bd-empty">이 기간엔 내역이 없어요.</p>')+
+  '</div>';
+  if(wait&&wait.length){
+    h+='<div class="ds-wait-h"><em>대기</em>아직 합계에 안 들어간 리뷰비 '+wait.length+'건</div>'+
+       '<div class="bd-list">'+wait.map(function(it){return cmpItemRowHTML(it,true,scope||'income');}).join('')+'</div>';
+  }
+  return h;
+}
+function openDetailSheet(o){
+  o=o||{};
+  var host=$('#detail-sheet');
+  if(!host)return;
+  DS_CTX=o;
+  var title=$('#ds-title'),meta=$('#ds-meta'),body=$('#ds-body');
+  if(title)title.textContent=o.title||'내역';
+  if(meta)meta.textContent=o.meta||'';
+  var items=o.items||[];
+  var total=(o.total==null)?items.reduce(function(a,x){return a+(Number(x.amt)||0);},0):o.total;
+  if(body){
+    body.innerHTML='<div class="ds-sum"><span>'+((o.count==null)?items.length:o.count)+'건</span>'+
+        '<b class="ds-total num">'+won(total)+'</b></div>'+
+      dsItemsHTML(items,o.scope,o.wait)+
+      '<p class="ds-tip">'+(o.tip||'내역을 하나 누르면 그 기록의 수정 창이 열려요.')+'</p>';
+  }
+  host.hidden=false;
+  var panel=host.querySelector('.sheet-panel');
+  if(panel)panel.scrollTop=0;
+}
+function closeDetailSheet(){
+  var host=$('#detail-sheet');
+  if(host)host.hidden=true;
+  DS_CTX=null;
+}
+function openItemById(kind,id){
+  id=String(id==null?'':id);
+  if(!id)return;
+  if(kind==='rev'){
+    var r=reviews.filter(function(x){return x.id===id;})[0];
+    if(r)openSheet('review',r);
+    return;
+  }
+  var en=entries.filter(function(x){return x.id===id;})[0];
+  if(en)openSheet(en.type==='salary'?'side':en.type,en);
+}
+function openCompositionDetail(scope,name){
+  if(!scope||!name)return;
+  var P=incPeriod();
+  var list=cmpGroups(scope,P).filter(function(x){return x.name===name;});
+  var g=list[0];
+  if(!g){toast('이 기간엔 내역이 없어요');return;}
+  var meta=(CMP_META[scope]?CMP_META[scope].title:scope)+' · '+dsPeriodText(P);
+  openDetailSheet({title:name,meta:meta,items:g.items,total:g.v,wait:g.wait,scope:scope});
+}
+function cardItemsFor(id,per){
+  var out=[];
+  if(!id||!per||!per.from||!per.to)return out;
+  reviews.forEach(function(r){
+    if(!r.date||r.date<per.from||r.date>per.to)return;
+    var amt=Number(revCardMapOf(r)[id])||0;
+    if(!amt)return;
+    var picks=revCardPicksOf(r),cnt=picks.filter(function(x){return x===id;}).length;
+    out.push({kind:'rev',id:r.id,date:r.date,name:String(r.name||'').trim()||'(상품명 없음)',
+      meta:[String(r.group||'').trim(),(cnt>1?(cardName(id)+' ×'+cnt):'')].filter(Boolean).join(' · '),amt:amt});
+  });
+  entries.forEach(function(e){
+    if(e.cardId!==id||e.type!=='expense'||!e.date||e.date<per.from||e.date>per.to)return;
+    out.push({kind:'ent',id:e.id,date:e.date,name:String(e.title||'').trim()||'생활비',
+      meta:[String(e.cat||'').trim(),normPay(e.payMethod)].filter(Boolean).join(' · '),amt:Number(e.amount)||0});
+  });
+  out.sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amt-a.amt;});
+  return out;
+}
+function openCardDetail(id){
+  var c=cardById(id);
+  if(!c)return;
+  var per;
+  if(CARDVIEW==='inc'){var vp=cardViewPeriod();per=vp?{from:vp.from,to:vp.to,label:vp.label}:{from:'',to:'',label:''};}
+  else per=cardPeriod(c,todayISO());
+  var items=cardItemsFor(c.id,per);
+  openDetailSheet({title:c.name,meta:'카드 사용 내역 · '+(per.label||'기간 미설정'),items:items,
+    tip:'리뷰 선결제는 그 카드로 고른 개수 × 단가, 생활비는 그 카드로 낸 금액이에요.'});
+}
+function openPointDetail(which,month){
+  var all=pointEntries(),list=all,label='포인트·쿠폰 사용';
+  if(which==='month'){
+    list=all.filter(function(e){return String(e.date||'').slice(0,7)===month;});
+    label='포인트·쿠폰 사용 · '+String(month||'').replace('-','.')+'월';
+  }else if(which==='all'){
+    label='포인트·쿠폰 사용 · 전체 누적';
+  }else{
+    var P=incPeriod();
+    list=all.filter(function(e){return inPeriod(e.date,P);});
+    label='포인트·쿠폰 사용 · '+dsPeriodText(P);
+  }
+  var items=list.map(function(e){
+    return {kind:'ent',id:e.id,date:e.date||'',name:String(e.title||'').trim()||POINT_LABEL,
+      meta:String(e.memo||'').trim(),amt:Number(e.amount)||0};
+  });
+  openDetailSheet({title:'🎟️ 포인트·쿠폰',meta:label,items:items,
+    tip:'수입·지출 합계엔 안 들어가요. 내역을 누르면 수정 창이 열려요.'});
+}
+$('#detail-sheet').addEventListener('click',function(e){
+  if(e.target.closest('[data-dclose]')){closeDetailSheet();return;}
+  var pick=e.target.closest('[data-bd-kind]');
+  if(!pick)return;
+  var kind=pick.getAttribute('data-bd-kind'),id=pick.getAttribute('data-bd-id');
+  closeDetailSheet();
+  openItemById(kind,id);
+});
+document.addEventListener('keydown',function(e){
+  var host=$('#detail-sheet');
+  if(e.key==='Escape'&&host&&!host.hidden)closeDetailSheet();
+});
+
 /* 입력 창의 카드 칩 — 생활비는 한 장(다시 누르면 해제), 리뷰는 수량만큼 나눠 고른다(v26) */
 function renderExpenseCardChips(){
   var host=$('#g-cards'),hint=$('#g-card-hint');
@@ -5332,7 +5615,7 @@ function pointMonthsHTML(){
   if(!order.length)return '';
   order.sort().reverse();
   return '<div class="pc-months"><div class="pc-mh">월별 사용</div>'+order.map(function(m){
-    return '<div class="pc-mr"><span>'+m.replace('-','.')+'</span><span class="num">'+fmt(byM[m].v)+'원</span><span class="pc-mn">'+byM[m].n+'건</span></div>';
+    return '<div class="pc-mr" data-pc-month="'+m+'" role="button" tabindex="0" title="눌러서 이 달 포인트 내역 보기"><span>'+m.replace('-','.')+'</span><span class="num">'+fmt(byM[m].v)+'원</span><span class="pc-mn">'+byM[m].n+'건</span></div>';
   }).join('')+'</div>';
 }
 function renderPointCard(P){
@@ -5353,8 +5636,8 @@ function renderPointCard(P){
     '</button>'+
     '<p class="pc-note">수입·지출 합계엔 안 들어가요. 얼마나 썼는지만 모아 봐요.</p>'+
     '<div class="pc-nums">'+
-      '<div class="pc-cell"><span class="pc-l">'+plabel+'</span><span class="pc-v num">'+won(pointSum(month))+'</span><span class="pc-s">'+month.length+'건</span></div>'+
-      '<div class="pc-cell all"><span class="pc-l">전체 누적</span><span class="pc-v num">'+won(pointSum(all))+'</span><span class="pc-s">'+all.length+'건</span></div>'+
+      '<div class="pc-cell" data-pc-detail="period" role="button" tabindex="0" title="눌러서 이 기간 포인트 내역 보기"><span class="pc-l">'+plabel+'</span><span class="pc-v num">'+won(pointSum(month))+'</span><span class="pc-s">'+month.length+'건</span></div>'+
+      '<div class="pc-cell all" data-pc-detail="all" role="button" tabindex="0" title="눌러서 전체 포인트 내역 보기"><span class="pc-l">전체 누적</span><span class="pc-v num">'+won(pointSum(all))+'</span><span class="pc-s">'+all.length+'건</span></div>'+
     '</div>'+
     '<button class="btn small ghost pc-add" type="button" data-pc-add="1">＋ 포인트·쿠폰 기록</button>'+
     (open?'<div class="pc-body">'+pointItemsHTML(month)+pointMonthsHTML()+'</div>':'')+
@@ -5364,6 +5647,10 @@ function renderPointCard(P){
 $('#point-card').addEventListener('click',function(e){
   if(e.target.closest('[data-pc-toggle]')){S.pointOpen=!S.pointOpen;renderPointCard(incPeriod());return;}
   if(e.target.closest('[data-pc-add]')){openSheet('point',null);return;}
+  var pd=e.target.closest('[data-pc-detail]');
+  if(pd){openPointDetail(pd.getAttribute('data-pc-detail'));return;}
+  var pm=e.target.closest('[data-pc-month]');
+  if(pm){openPointDetail('month',pm.getAttribute('data-pc-month'));return;}
   var row=e.target.closest('[data-pc-edit]');
   if(!row)return;
   var en=entries.filter(function(x){return x.id===row.getAttribute('data-pc-edit');})[0];
@@ -5385,14 +5672,19 @@ $('#inc-sections').addEventListener('click',function(e){
     }
     return;
   }
+  var cs=e.target.closest('[data-cardstat]');
+  if(cs){openCardDetail(cs.getAttribute('data-cardstat'));return;}
+  var seg=e.target.closest('[data-cmp-seg]');
+  if(seg){
+    var sc=e.target.closest('[data-cmp]');
+    if(sc)openCompositionDetail(sc.getAttribute('data-cmp'),seg.getAttribute('data-cmp-seg'));
+    return;
+  }
   var row=e.target.closest('[data-cmp-cat]');
   if(!row)return;
   var card=row.closest('[data-cmp]');
   var scope=card?card.getAttribute('data-cmp'):'';
-  var name=row.getAttribute('data-cmp-cat');
-  var open=!row.classList.contains('open');
-  S.cmpOpen[scope+'|'+name]=open;
-  setCmpOpen(row,open,true);
+  openCompositionDetail(scope,row.getAttribute('data-cmp-cat'));
 });
 $('#income-hero').addEventListener('click',function(e){
   var b=e.target.closest('[data-cmp]');
@@ -7614,7 +7906,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v26</b> · 2026-12-14 — <b>추가 리뷰비는 1개당 금액</b>이에요. 수량이 2개 이상이면 리뷰비도 수량만큼 자동으로 곱해져요(25,900원 × 3 + 리뷰비 1,000원 × 3 = 80,700원). 빠른 입력 <b>1000+1</b>은 예전처럼 수량까지 한 번에 잡아요. (v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v27</b> · 2026-12-14 — 오른쪽 아래 <b>↑</b> 버튼을 누르면 맨 위로 한 번에 올라가고(내리면 나타나요), 검색창의 <b>✕</b>를 누르면 검색어가 바로 지워져요. (v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -8011,6 +8303,43 @@ window.addEventListener('storage',function(ev){
     loadAll();renderSchedule();renderTodayPlan();
   }
 });
+/* v27 — 오른쪽 아래 '맨 위로' 버튼: 140px 넘게 내리면 나타나고, 누르면 부드럽게 맨 위로 */
+(function(){
+  var btn=$('#top-btn');
+  if(!btn)return;
+  var SHOW_AT=140,ticking=false;
+  var RM=(window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):null);
+  function sheetsOpen(){
+    try{return !!document.querySelector('.sheet:not([hidden])');}catch(e){return false;}
+  }
+  function sync(){
+    var y=window.pageYOffset||document.documentElement.scrollTop||0;
+    var tall=(document.documentElement.scrollHeight||0)>((window.innerHeight||0)+200);
+    var show=y>SHOW_AT&&tall&&!sheetsOpen();
+    if(show===btn.classList.contains('on')){return;}
+    btn.classList.toggle('on',show);
+    btn.setAttribute('aria-hidden',show?'false':'true');
+    btn.tabIndex=show?0:-1;
+  }
+  function queue(){if(ticking)return;ticking=true;(window.requestAnimationFrame||function(f){setTimeout(f,16);})(function(){ticking=false;sync();});}
+  window.addEventListener('scroll',queue,{passive:true});
+  window.addEventListener('resize',queue);
+  window.addEventListener('orientationchange',queue);
+  document.addEventListener('visibilitychange',queue);
+  Array.prototype.forEach.call(document.querySelectorAll('.sheet'),function(sh){
+    try{new MutationObserver(function(){sync();}).observe(sh,{attributes:true,attributeFilter:['hidden']});}catch(e){}
+  });
+  function toTop(){
+    var smooth=!(RM&&RM.matches);
+    try{window.scrollTo({top:0,left:0,behavior:smooth?'smooth':'auto'});}catch(e){window.scrollTo(0,0);}
+    try{btn.blur();}catch(e){}
+  }
+  btn.addEventListener('click',toTop);
+  btn.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toTop();}});
+  sync();
+  setTimeout(sync,300);
+})();
+
 })();
 </script>
 </body>
