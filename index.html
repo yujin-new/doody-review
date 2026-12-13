@@ -143,6 +143,11 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .search svg{flex:0 0 auto;width:15px;height:15px;stroke:var(--rose);fill:none;stroke-width:2.2}
 .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none;padding:1px 0}
 .search input::placeholder{color:var(--rose);opacity:.72;font-weight:700}
+/* v24 — 검색어를 한 번에 지우는 오른쪽 끝 ✕ (검색어가 있을 때만 보인다) */
+.search input[type=search]::-webkit-search-cancel-button,.search input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.search .q-clear{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:21px;height:21px;min-width:21px;border:0;border-radius:50%;background:var(--rose);color:var(--on-rose);font:inherit;font-size:10.5px;font-weight:900;line-height:1;padding:0;margin-left:2px;cursor:pointer;letter-spacing:0;-webkit-appearance:none;appearance:none}
+.search .q-clear[hidden]{display:none}
+.search .q-clear:active{transform:scale(.92)}
 .filters{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;min-width:0}
 .chiprow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;min-width:0;padding:1px 0;align-items:center}
 .chiprow::-webkit-scrollbar{display:none}
@@ -386,6 +391,14 @@ details.more summary{font-size:11.5px;font-weight:700;color:var(--muted);cursor:
 .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:8px auto 8px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .sheet-head h2{margin:0;font-size:17px;letter-spacing:-.02em}
+/* v24 — 추가·수정 창 오른쪽 위 [취소] [저장]. 폼이 길어도 스크롤하는 동안 위에 붙어 있다 */
+.sheet-head.acts{position:sticky;top:0;z-index:4;gap:10px;padding:8px 0 4px;background:var(--bg);border-radius:20px 20px 0 0;border-bottom:1px solid var(--line2);box-shadow:0 7px 12px -10px rgba(23,18,21,.55)}
+.sheet-head.acts h2{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet-head-acts{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.sheet-head-acts .btn{padding:8px 13px;font-size:12.5px;font-weight:800;letter-spacing:-.03em;border-radius:10px;white-space:nowrap;line-height:1.15;min-width:0}
+.sheet-head-acts .btn.ghost{border-color:var(--line);background:var(--paper);color:var(--ink2)}
+.sheet-head-acts .btn.solid{box-shadow:0 3px 10px var(--accent-shadow)}
+.sheet-head-acts .btn:active{transform:scale(.97)}
 .x{border:0;background:transparent;color:var(--muted);font-size:17px;padding:6px 8px;cursor:pointer;line-height:1}
 .form{display:flex;flex-direction:column;gap:11px;min-width:0}
 .f{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -1026,7 +1039,8 @@ function paintTheme(id,mode){
       </div>
       <div class="search">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>
-        <input id="q" type="search" placeholder="검색" autocomplete="off">
+        <input id="q" type="search" placeholder="검색" autocomplete="off" aria-label="검색">
+        <button type="button" class="q-clear" id="q-clear" aria-label="검색어 지우기" title="검색어 지우기" hidden>✕</button>
       </div>
       <div class="chiprow wrap inc-periods" id="flt-period"><span class="f-label">기간</span></div>
       <div class="inc-custom" id="flt-custom" hidden>
@@ -1179,9 +1193,12 @@ function paintTheme(id,mode){
   <div class="sheet-bg" data-close="1"></div>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
     <div class="grab"></div>
-    <div class="sheet-head">
+    <div class="sheet-head acts">
       <h2 id="sheet-title">추가</h2>
-      <button class="x" type="button" data-close="1" aria-label="닫기">✕</button>
+      <div class="sheet-head-acts">
+        <button type="button" class="btn ghost" data-close="1" id="f-cancel-top">취소</button>
+        <button type="button" class="btn solid" id="f-save-top">저장</button>
+      </div>
     </div>
     <div class="draft-note" id="f-draft-note" hidden></div>
     <form class="form" id="rev-form">
@@ -3601,6 +3618,7 @@ function visibleEntries(){
   });
 }
 function renderLedger(){
+  syncQClear();
   renderDateRow();
   var revs=visibleReviews();
   var ents=visibleEntries();
@@ -3815,7 +3833,22 @@ function deleteSelected(){
 
 $('#q').addEventListener('input',function(e){
   if(SEL.on)exitSelect();   /* v18 — 검색어를 바꾸면 선택을 비운다 */
-  S.q=e.target.value;renderLedger();
+  S.q=e.target.value;renderLedger();syncQClear();
+});
+/* v24 — 검색창 오른쪽 끝 ✕: 검색어가 있으면 보이고, 누르면 한 번에 지운다 */
+function syncQClear(){
+  var b=$('#q-clear'),q=$('#q');
+  if(!b||!q)return;
+  b.hidden=!String(q.value||'').length;
+}
+$('#q-clear').addEventListener('click',function(){
+  var q=$('#q');
+  if(SEL.on)exitSelect();
+  if(q)q.value='';
+  S.q='';
+  renderLedger();
+  syncQClear();
+  try{if(q)q.focus();}catch(e){}
 });
 $('#sort').addEventListener('change',function(e){S.sort=e.target.value;renderLedger();});
 $('#flt-date').addEventListener('change',function(e){
@@ -4540,6 +4573,7 @@ function setFormType(k){
   }
   $('#sheet-title').textContent=typeLabel(k)+(editing?' 수정':' 추가');
   $('#f-submit').textContent=editing?'수정 저장':'저장';
+  var topSave=$('#f-save-top');if(topSave)topSave.textContent=editing?'수정 저장':'저장';
   $('#f-err').textContent='';
   saveDraftSoon();
 }
@@ -4636,6 +4670,7 @@ function openSheet(mode,item){
   if(t==='side')renderSideCats();
   renderFormPhotos();
   $('#sheet').hidden=false;
+  var sp=$('#sheet .sheet-panel');if(sp)sp.scrollTop=0;   /* v24 — 다시 열면 늘 맨 위부터 */
   document.body.style.overflow='hidden';
   if(!applyDraft())hideDraftNote();
   openStamp=draftSig(draftSnapshot());
@@ -4689,6 +4724,34 @@ $('#rev-form').addEventListener('submit',function(e){
   e.preventDefault();
   if(formType==='review')submitReview(); else submitEntry();
 });
+
+/* v24 — 창 오른쪽 위 [저장]: 폼 아래 저장 버튼과 같은 일을 한다.
+   여러 줄 붙여넣기 칸이 열려 있으면 그 내용을 저장하고,
+   아직 '줄 나눠 보기'를 안 눌렀으면 먼저 나눠서 보여 준다(확인 뒤 한 번 더 누르면 저장). */
+function sheetTopSave(){
+  var box=$('#bulk-body'),st=BULK.sheet;
+  if(box&&!box.hidden){
+    var items=(st&&st.items)||[];
+    var ready=items.filter(function(it){
+      return it.inc!==false&&String(it.name||'').trim()&&(Number(it.amount)||0)>0;
+    });
+    if(ready.length){bulkCommit('sheet');return;}
+    var ta=$('#bulk-text');
+    if(ta&&String(ta.value||'').trim()){
+      var parse=$('#bulk-parse');
+      if(parse)parse.click();
+      toast('붙여넣은 내용을 나눠 봤어요 · 확인하고 저장을 한 번 더 눌러 주세요');
+      return;
+    }
+  }
+  var f=$('#rev-form');
+  if(!f)return;
+  if(typeof f.requestSubmit==='function')f.requestSubmit();
+  else f.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+  var err=$('#f-err');
+  if(err&&String(err.textContent||'').trim())toast(String(err.textContent).trim());
+}
+$('#f-save-top').addEventListener('click',sheetTopSave);
 
 function submitReview(){
   var name=$('#f-name').value.trim();
@@ -7158,7 +7221,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v23</b> · 2026-12-13 — 오른쪽 위 <b>🎨</b> 시트 맨 위에서 <b>☀️ 라이트 · 🌙 다크 · 📱 기기 설정</b> 중 화면 밝기를 바로 고를 수 있어요. 고른 밝기와 <b>파스텔 10색</b>은 저장되고 JSON 백업에도 함께 담겨 다시 열어도 그대로예요. (v22 볼 항목 콤보박스·현황 순서, v21 카드 실적·일요일 백업 팝업, v20 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v24</b> · 2026-12-13 — 추가·수정 창 <b>오른쪽 위</b>에 <b>취소 · 저장</b> 버튼이 생겼어요. 폼이 길어도 화면 위에 붙어 있어서 어디서든 바로 저장할 수 있고, 아래쪽 저장 버튼도 그대로 있어요. (v23 밝기 모드, v22 볼 항목·현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v18 선택삭제, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
