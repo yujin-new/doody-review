@@ -2466,7 +2466,7 @@ function renderFilters(){
 function qInfo(text){
   var raw=String(text==null?'':text).trim().toLowerCase();
   var digits=raw.replace(/[^0-9]/g,'');
-  return {raw:raw,digits:digits,num:digits?Number(digits):null};
+  return {raw:raw,sp:raw.replace(/\s+/g,''),digits:digits,num:digits?Number(digits):null};   /* v20 — sp: 띄어쓰기를 뺀 검색어 */
 }
 /* 2026-12-07 · 12-07 · 12.07 · 12/07 · 1207 · 26-12-07 같은 표기를 날짜 하나에 맞춘다 */
 function dateHit(qd,iso){
@@ -2489,22 +2489,117 @@ function amountHit(q,vals){
   }
   return false;
 }
+
+/* ---------- v20 — 오타가 있어도 비슷한 이름이 검색된다(검색에만 적용) ----------
+   한글은 초성·중성·종성 자모로 풀어 한 음절씩 비교한다.
+   선크림(ㅅㅓㄴ·ㅋㅡ·ㄹㅣㅁ) ↔ 선클림(ㅅㅓㄴ·ㅋㅡㄹ·ㄹㅣㅁ)은 자모 편집거리 1,
+   영덕횟집 ↔ 영덕회집, 샴푸 ↔ 삼푸, 가방 ↔ 가밤도 1이라 걸린다.
+   정확히 들어 있는 글자는 위의 indexOf가 먼저 잡고, 안 잡힐 때만 여기로 온다. */
+var JM_CHO=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+var JM_JUNG=['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+var JM_JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+/* 글자를 한 음절씩 자모로 푼다(영문·숫자는 한 글자가 한 칸). 띄어쓰기·기호는 버린다. */
+function jamoUnits(text){
+  var s=String(text==null?'':text).toLowerCase(),out=[];
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c>=0xAC00&&c<=0xD7A3){
+      var k=c-0xAC00;
+      out.push(JM_CHO[Math.floor(k/588)]+JM_JUNG[Math.floor((k%588)/28)]+JM_JONG[k%28]);
+    }else if((c>=97&&c<=122)||(c>=48&&c<=57))out.push(s.charAt(i));
+  }
+  return out;
+}
+/* 두 자모열의 편집거리 — cap을 넘으면 cap+1에서 멈춘다(733건을 훑어도 빠르게) */
+function jamoDist(a,b,cap){
+  var n=a.length,m=b.length,i,j,t;
+  if(Math.abs(n-m)>cap)return cap+1;
+  if(!n||!m)return n||m;
+  var prev=[],cur=[];
+  for(j=0;j<=m;j++)prev[j]=j;
+  for(i=1;i<=n;i++){
+    cur[0]=i;var best=i,ca=a.charCodeAt(i-1);
+    for(j=1;j<=m;j++){
+      var v=prev[j-1]+(ca===b.charCodeAt(j-1)?0:1);
+      if(prev[j]+1<v)v=prev[j]+1;
+      if(cur[j-1]+1<v)v=cur[j-1]+1;
+      cur[j]=v;if(v<best)best=v;
+    }
+    if(best>cap)return cap+1;
+    t=prev;prev=cur;cur=t;
+  }
+  return prev[m];
+}
+/* 비슷한 낱말 찾기 — 첫소리(첫 자모)가 같고, 자모 편집거리가 허용치 안이면 참.
+   · 숫자가 섞인 검색어는 여기서 보지 않는다(금액은 정확히 맞을 때만 — 6000 검색에 6001이 섞이면 안 됨).
+   · 한 음절(자모 3개 이하) 검색어는 정확 일치만 — 엉뚱한 품목이 쏟아지지 않게.
+   · 두 음절 검색어는 같은 음절 수끼리만, 세 음절부터는 한 음절 늘고 주는 것까지. */
+function nearHit(rawQ,hay){
+  var q=String(rawQ==null?'':rawQ).toLowerCase().replace(/\s+/g,'');
+  if(q.length<2||/[0-9]/.test(q))return false;
+  var qU=jamoUnits(q),n=qU.length;
+  if(n<2)return false;
+  var qj=qU.join('');
+  if(qj.length<4)return false;
+  var cap=qj.length<=9?1:2;                    /* 2~4글자 낱말은 한 글자 오타까지, 긴 이름은 두 글자까지 */
+  var hU=jamoUnits(hay);
+  if(!hU.length)return false;
+  var head=qU[0].charAt(0),lo=n,hi=n;
+  if(n>=3){lo=n-1;hi=n+1;}                     /* 두 음절은 같은 음절 수만 비교한다 */
+  if(hU.length<lo)return false;
+  for(var i=0;i+lo<=hU.length;i++){
+    if(hU[i].charAt(0)!==head)continue;        /* 첫소리가 같은 자리만 후보 */
+    for(var L=lo;L<=hi;L++){
+      if(i+L>hU.length)continue;
+      if(L===n){
+        /* 음절 수가 같으면 한 음절만 틀린 것까지(사무 ↔ 삼푸처럼 두 음절이 다 틀리면 뺀다) */
+        var diff=0,dsum=0;
+        for(var u=0;u<n;u++){
+          var du=jamoDist(qU[u],hU[i+u],1);
+          if(du>0){diff++;dsum+=du;}
+          if(diff>1)break;
+        }
+        if(diff<=1&&dsum<=cap)return true;
+      }else{
+        var w=hU.slice(i,i+L).join('');
+        if(Math.abs(w.length-qj.length)<=cap&&jamoDist(qj,w,cap)<=cap)return true;
+      }
+    }
+  }
+  return false;
+}
+/* v20 — 금액 검색은 '합산 금액'까지 본다. 5,000원 + 리뷰비 1,000원으로 산 건은 6,000원으로도 찾힌다. */
+function reviewAmounts(r){
+  var u=Number(r.unit)||0,t=total(r),fee=Number(r.extraFee)||0,qty=Number(r.qty)||1;
+  var out=[u,t,fee,t+fee,paidAmount(r)];
+  if(Number(r.paid_amount)>0)out.push(Number(r.paid_amount));
+  if(qty>=2&&fee>0){                          /* 수량 2개 이상이면 1개분(단가 + 1개당 리뷰비)도 */
+    var fee1=Math.round(fee/qty);
+    out.push(fee1,u+fee1);
+  }
+  return out;
+}
 function reviewHit(r,q){
   if(!q.raw)return true;
   var hay=(r.name+' '+r.memo+' '+r.group+' '+acctText(r)+' '+(r.depositor||'')+' '+(r.cat||'')+' '+(r.payMethod||'')).toLowerCase();
   if(hay.indexOf(q.raw)>=0)return true;
-  if(!q.digits)return false;
-  if(dateHit(q.digits,r.date)||dateHit(q.digits,r.deadline)||dateHit(q.digits,r.paid_date)||dateHit(q.digits,r.dueDate))return true;
-  var t=total(r),fee=Number(r.extraFee)||0;
-  return amountHit(q,[t,fee,t+fee,Number(r.unit)||0]);
+  if(q.sp&&q.sp!==q.raw&&hay.replace(/\s+/g,'').indexOf(q.sp)>=0)return true;   /* v20 — 띄어쓰기 무시(보르딘 커피 ↔ 보르딘커피) */
+  if(q.digits){
+    if(dateHit(q.digits,r.date)||dateHit(q.digits,r.deadline)||dateHit(q.digits,r.paid_date)||dateHit(q.digits,r.dueDate))return true;
+    return amountHit(q,reviewAmounts(r));     /* v20 — 상품금액 + 추가리뷰비 합산까지 */
+  }
+  return nearHit(q.raw,hay);                   /* v20 — 오타 허용 비슷한 낱말 */
 }
 function entryHit(e,q){
   if(!q.raw)return true;
   var hay=(e.title+' '+e.memo+' '+(e.cat||'')+' '+(e.payMethod||'')).toLowerCase();
   if(hay.indexOf(q.raw)>=0)return true;
-  if(!q.digits)return false;
-  if(dateHit(q.digits,e.date))return true;
-  return amountHit(q,[e.amount]);
+  if(q.sp&&q.sp!==q.raw&&hay.replace(/\s+/g,'').indexOf(q.sp)>=0)return true;   /* v20 — 띄어쓰기 무시 */
+  if(q.digits){
+    if(dateHit(q.digits,e.date))return true;
+    return amountHit(q,[e.amount]);
+  }
+  return nearHit(q.raw,hay);                   /* v20 — 오타 허용 비슷한 낱말 */
 }
 
 /* '최근기록건' — 기록한 시각이 늦은 것부터. 시각이 없는 예전 기록끼리는 날짜·id 역순 */
@@ -6197,7 +6292,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v19</b> · 2026-12-13 — 리뷰 카드의 <b>✍️ 리뷰완료</b> 버튼을 누르면 그 건이 리뷰완료(민트)로 바뀌고, 필터의 <b>리뷰</b> 줄에서 <b>리뷰완료</b>·<b>리뷰미완료</b>만 골라 볼 수 있어요. 리뷰완료로 체크한 건은 마감 임박에서 빠져요. (v18의 선택삭제, v16의 1원 단위·오른쪽 정렬은 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v20</b> · 2026-12-13 — 검색이 <b>오타에 너그러워졌어요</b>. <b>선클림</b>처럼 한 글자 틀려도 <b>선크림</b>이 나오고, 띄어쓰기가 달라도(<b>보르딘커피</b>) 찾아요. 또 <b>5,000원 + 리뷰비 1,000원</b>으로 산 건은 <b>6000</b>·<b>6,000</b>으로 검색해도 나와요(금액은 정확히). (v19의 리뷰완료, v18의 선택삭제, v16의 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
