@@ -5734,7 +5734,9 @@ function submitEntry(){
   }else{
     payVal=(prevEnt&&prevEnt.payMethod)||'';
   }
-  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,payMethod:payVal,paySplits:paySplits,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,createdAt:(prevEnt&&Number(prevEnt.createdAt))||0,cardId:(t==='expense'?(formCard||''):((prevEnt&&t!=='expense')?(prevEnt.cardId||''):'')),_k:editKey||''});
+  /* v28b — 결제수단에 '카드'가 없으면(현금·포인트로만 냈으면) 고른 카드도 붙이지 않는다 */
+  var cardVal=(t==='expense')?((payVal==='카드')?(formCard||''):''):((prevEnt&&t!=='expense')?(prevEnt.cardId||''):'');
+  saveEntry({id:editId||genId('e'),type:t,cat:cat,title:title,amount:amount,payMethod:payVal,paySplits:paySplits,date:date,memo:memo,photos:formPhotos.slice(),recur:recur,recurDone:recurDone,createdAt:(prevEnt&&Number(prevEnt.createdAt))||0,cardId:cardVal,_k:editKey||''});
   var wasEdit=!!editKey;
   if(S.tab==='income')S.month=String(date).slice(0,7);
   commitPhotos();
