@@ -175,6 +175,14 @@ main,.view,.summary,.tabs,.tab,.capture,.cap-btn,.cap-result,.cap-thumbs,.stat,.
 .qadd-row .qadd-acts .btn,.qadd-row .btn.small{padding:8px 12px;font-size:12px}
 .qadd-row .qadd-note{flex:1 0 100%;margin:0;font-size:10.5px;color:var(--muted);line-height:1.45}
 .chip-tip{margin:0 2px 2px;font-size:10.5px;line-height:1.45;color:var(--muted);font-weight:600}
+/* v30 — 필터·현황·여러 줄·계정 고르기에서도 그 자리에서 ＋ 추가 · 꾹 눌러 빼기 */
+.filters .qadd-row{margin-top:2px}
+.cmp-acts{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.cmp-acts .btn,.cmp-head .qadd-chip{white-space:nowrap}
+.cs-ebtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.cs,.cmp-item{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.cs.lp-armed,.cmp-item.lp-armed{transform:scale(.985);border-color:var(--rose);box-shadow:0 0 0 2px var(--rose-line);border-radius:12px}
+.cmp-item.lp-armed .cmp-row{background:var(--rose-soft)}
 .listbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 2px 8px}
 .listbar .cnt{font-size:11.5px;color:var(--muted);font-weight:700}
 /* 장부 날짜 필터(연도·월) — 칩 줄 안에 들어가는 작은 셀렉트 */
@@ -1430,7 +1438,7 @@ function paintTheme(id,mode){
       <h2 id="tag-title">항목 관리</h2>
       <button class="x" type="button" data-tclose="1" aria-label="닫기">✕</button>
     </div>
-    <p class="hint" style="margin:0 2px 12px">단톡·계정·배송·수입 항목 목록을 직접 고칠 수 있어요. 추가하거나 ✕로 빼면 필터랑 추가 폼에 바로 반영돼요.</p>
+    <p class="hint" style="margin:0 2px 12px">단톡·계정·배송·수입 항목·카테고리를 한곳에서 볼 수 있어요. 이제 각 화면에서 칩 옆 <b>＋</b>로 바로 추가하고, 칩(항목)을 <b>꾹 누르면</b>(0.5초) 그 자리에서 빠져요.</p>
     <div id="tag-body"></div>
   </div>
 </div>
@@ -2783,7 +2791,7 @@ function cmpCardHTML(scope,P){
   var total=groups.reduce(function(a,g){return a+g.v;},0);
   var h='<section class="cmp-card" id="cmp-'+scope+'" data-cmp="'+scope+'">'+
     '<div class="cmp-head"><h3>'+meta.title+'</h3>'+
-      (scope==='pay'?'':'<button type="button" class="btn small ghost" data-cmp-manage="'+cmpKind(scope)+'">⚙️ 카테고리</button>')+'</div>';
+      (scope==='pay'?'':'<div class="cmp-acts"><button type="button" class="btn small ghost qadd-chip" data-qadd="'+cmpKind(scope)+'" aria-label="'+(scope==='income'?'수입 항목':'카테고리')+' 바로 추가" title="'+(scope==='income'?'수입 항목':'카테고리')+' 바로 추가">＋ '+(scope==='income'?'수입 항목':'카테고리')+'</button></div>')+'</div>';
   if(!groups.length){
     return h+'<div class="cmp-empty">'+(P&&P.months!==1?String(meta.empty).replace(/이 달엔/g,'이 기간엔'):meta.empty)+'</div></section>';
   }
@@ -2798,7 +2806,9 @@ function cmpCardHTML(scope,P){
   h+='<div class="cmp-list">'+groups.map(function(g){
     var pct=total>0?g.v/total*100:0;
     var open=!!S.cmpOpen[scope+'|'+g.name];
-    return '<div class="cmp-item'+(open?' open':'')+'" data-cmp-cat="'+esc(g.name)+'">'+
+    var lpK=(scope==='pay')?'':cmpKind(scope);
+    var lpOn=lpK&&g.name!==UNC&&!(lpK==='income'&&g.name===INCOME_AUTO)&&tagList(lpK).indexOf(g.name)>=0;   /* v30 — 꾹 누르면 목록에서 빠진다 */
+    return '<div class="cmp-item'+(open?' open':'')+'" data-cmp-cat="'+esc(g.name)+'"'+(lpOn?(' data-lp="'+lpK+'" data-lp-v="'+esc(g.name)+'"'):'')+'>'+
       '<button class="cmp-row" type="button" aria-expanded="'+(open?'true':'false')+'">'+
         '<span class="cmp-dot" style="background:'+cmpColor(scope,g.name)+'"></span>'+
         '<span class="cmp-name">'+esc(g.name)+'</span>'+
@@ -2811,7 +2821,7 @@ function cmpCardHTML(scope,P){
   }).join('')+'</div>';
   h+='<p class="cmp-tip">'+(scope==='pay'
     ?'포인트·쿠폰으로 낸 금액도 지출에 그대로 잡혀요. 항목이나 색 막대를 누르면 그 결제수단 내역이 팝업으로 열려요.'
-    :'항목이나 색 막대를 누르면 그 내역이 팝업으로 열려요. 내역을 누르면 바로 수정할 수 있어요.')+'</p>';
+    :'항목이나 색 막대를 누르면 그 내역이 팝업으로 열려요. 내역을 누르면 바로 수정할 수 있어요. 항목을 꾹 누르면(0.5초) 목록에서 빠지고 ＋로 그 자리에서 추가돼요.')+'</p>';
   return h+'</section>';
 }
 /* ---------- v21 — 💳 카드 실적 관리 ----------
@@ -2961,12 +2971,15 @@ function cardViewPeriod(){
 }
 function cardStatusHTML(){
   var h='<section class="cmp-card cardx" id="cmp-cards"><div class="cmp-head"><h3>💳 카드 실적 현황</h3>'+
-    '<button type="button" class="btn small ghost" data-cardopen="1">⚙️ 카드 관리</button></div>';
+    '<div class="cmp-acts"><button type="button" class="btn small solid qadd-chip" data-qadd="card" aria-label="카드 바로 추가" title="카드 바로 추가">＋ 카드</button>'+
+    '<button type="button" class="btn small ghost" data-cardopen="1">⚙️ 카드 관리</button></div></div>';
   if(!cards.length){
     return h+'<div class="cs-empty-box">'+
       '<p class="cs-et">💳 아직 등록한 카드가 없어요</p>'+
       '<p class="cs-es">카드 이름과 한 달 목표 실적 금액을 넣어 두면, 리뷰 선결제·생활비에서 그 카드를 고를 때마다 실적이 자동으로 채워져요.</p>'+
-      '<button type="button" class="btn small solid cs-ebtn" data-cardopen="1">+ 카드 등록하기</button>'+
+      '<div class="cs-ebtns"><button type="button" class="btn small solid cs-ebtn" data-qadd="card">＋ 카드 바로 추가</button>'+
+      '<button type="button" class="btn small ghost" data-cardopen="1">목표·기간까지 넣기</button></div>'+
+      '<p class="qadd-note" style="margin:7px 2px 0;text-align:center">이름만 넣어도 바로 추가돼요 · 카드를 꾹 누르면(0.5초) 목록에서 빠져요.</p>'+
     '</div></section>';
   }
   var vp=cardViewPeriod();
@@ -2990,7 +3003,7 @@ function cardStatusHTML(){
         ref='<div class="cs-ref">'+(months>1?months+'개월 기준 ':'')+'월 평균 <b>'+won(avg)+'</b> · 월 목표 '+won(c.target)+' '+
           '<em class="'+(ok?'ok':'bad')+'">'+(ok?'달성':'미달')+'</em></div>';
       }
-      return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기">'+
+      return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" data-lp="card" data-lp-v="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기 · 꾹 누르면 빼기">'+
         '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span><span class="cs-go">›</span></div>'+
         '<div class="cs-total"><span class="cs-tot-l">기간 사용</span><span class="cs-sum num">'+won(u.amt)+'</span></div>'+
         '<div class="cs-cnt">'+((u.rev||u.ent)?('리뷰 '+(u.rev||0)+'건 · 생활비 '+(u.ent||0)+'건'):'이 기간에 쓴 기록이 없어요')+'</div>'+
@@ -3003,7 +3016,7 @@ function cardStatusHTML(){
     var done=c.target>0&&u2.amt>=c.target;
     var left=c.target>0?Math.max(0,c.target-u2.amt):0;
     var badge=c.target>0?(done?'<span class="cs-badge ok">달성 완료</span>':'<span class="cs-badge bad">미달성 · '+fmt(left)+'원 남음</span>'):'<span class="cs-badge">목표 미설정</span>';
-    return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기">'+
+    return '<div class="cs" data-cardstat="'+esc(c.id)+'" data-cardsheet="'+esc(c.id)+'" data-lp="card" data-lp-v="'+esc(c.id)+'" title="눌러서 이 카드 내역 보기 · 꾹 누르면 빼기">'+
       '<div class="cs-top"><span class="cs-dot" style="background:'+esc(col)+'"></span><span class="cs-name">'+esc(c.name)+'</span>'+badge+'<span class="cs-go">›</span></div>'+
       '<div class="cs-per">'+esc(cardPeriodKind(c))+' · '+esc(per2.label)+'</div>'+
       '<div class="cs-bar"><span class="cs-fill" style="width:'+Math.max(0,Math.min(100,pct)).toFixed(1)+'%;background:'+(done?'var(--mint)':esc(col))+'"></span></div>'+
@@ -3013,7 +3026,7 @@ function cardStatusHTML(){
   }).join('');
   var tip=CARDVIEW==='inc'
     ? '현황 탭에서 고른 기간 동안의 <b>리뷰 선결제</b>(그 카드로 고른 개수 × 단가)와 <b>생활비</b>를 카드별로 합친 금액이에요. 카드를 안 고른 기록은 어느 카드에도 들어가지 않아요. <b>월 목표</b>는 카드 관리에서 정한 한 달 목표예요.'
-    : '지금 실적 기간 기준이에요. 그 기간 안의 <b>리뷰 선결제</b>는 <b>그 카드로 고른 개수 × 단가</b>, <b>생활비</b>는 그 카드로 낸 금액만 더해요. 카드를 안 고른 기록은 어느 카드 실적에도 들어가지 않아요.';
+    : '지금 실적 기간 기준이에요. 그 기간 안의 <b>리뷰 선결제</b>는 <b>그 카드로 고른 개수 × 단가</b>, <b>생활비</b>는 그 카드로 낸 금액만 더해요. 카드를 안 고른 기록은 어느 카드 실적에도 들어가지 않아요. 카드를 꾹 누르면(0.5초) 목록에서 빠져요.';
   return h+'<div class="cs-list">'+rows+'</div>'+
     '<p class="cmp-tip">'+tip+'</p></section>';
 }
@@ -3033,14 +3046,25 @@ function renderCardJump(){
   var b=$('#card-jump'),s=$('#card-jump-s');
   if(!b)return;
   var n=cards.length;
-  if(s)s.textContent=n?(n+'장 · '+(CARDVIEW==='inc'?'현황 기간 합계':'이번 실적 기간')):'아직 카드가 없어요 · 눌러서 등록';
+  if(s)s.textContent=n?(n+'장 · '+(CARDVIEW==='inc'?'현황 기간 합계':'이번 실적 기간')):'아직 카드가 없어요 · 눌러서 바로 추가';
   b.setAttribute('aria-label',n?'카드 실적 현황으로 이동':'카드 등록하기');
 }
 (function(){
   var b=$('#card-jump');
   if(!b)return;
   b.addEventListener('click',function(){
-    if(!cards.length){openCardSheet('');return;}
+    if(!cards.length){
+      /* v30 — 카드가 없으면 카드 실적 칸으로 가서 그 자리 ＋ 카드 입력칸을 펼친다 */
+      var sec0=document.querySelector('[data-sec="cards"]');
+      if(sec0&&sec0.hidden){incView='cards';renderIncView();renderCardStatus();}
+      var c0=$('#cmp-cards');
+      if(c0){
+        try{c0.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){c0.scrollIntoView();}
+        var qb=c0.querySelector('[data-qadd="card"]');
+        if(qb){qb.click();return;}
+      }
+      openCardSheet('');return;
+    }
     var el=$('#cmp-cards');
     if(!el)return;
     var sec=el.closest('[data-sec="cards"]');
@@ -3914,8 +3938,8 @@ function fillChips(container,label,values,current,onPick,lpKind){
     b.className='chip'+(v===current?' on':'');
     b.setAttribute('data-v',v);
     b.textContent=v;
-    /* v29 — 입력·수정 화면의 항목 칩은 꾹 누르면(롱프레스) 목록에서 뺄 수 있다. 시스템 칩은 제외 */
-    if(lpKind&&v!==UNC&&v!==INCOME_AUTO&&v!=='미지정'){b.setAttribute('data-lp',lpKind);b.setAttribute('data-lp-v',v);}
+    /* v29 — 항목 칩은 꾹 누르면(롱프레스) 목록에서 뺄 수 있다. 시스템 칩(전체·미지정·미분류·리뷰수입)은 제외 */
+    if(lpKind&&v!==UNC&&v!==INCOME_AUTO&&v!=='미지정'&&v!=='전체'){b.setAttribute('data-lp',lpKind);b.setAttribute('data-lp-v',v);}
     b.addEventListener('click',function(){onPick(v);});
     container.appendChild(b);
   });
@@ -3931,10 +3955,13 @@ function appendAddChip(container,kind,label){
   container.appendChild(b);
 }
 
-/* ---------- v29 — 입력·수정 화면 안에서 항목 바로 추가(＋) · 꾹 눌러 삭제(롱프레스) ---------- */
+/* ---------- v29 — 입력·수정 화면 안에서 항목 바로 추가(＋) · 꾹 눌러 삭제(롱프레스) ----------
+   v30 — 입력·수정 창뿐 아니라 장부 필터 줄 · 현황 구성/카드 실적 · 계정 고르기 · 여러 줄 미리보기까지
+   모든 항목 칩 줄에서 그 자리에서 ＋로 바로 추가하고, 0.5초 꾹 누르면 목록에서 뺀다(항목 관리 화면으로 이동하지 않는다). */
 var QADD_LABEL={group:'단톡방',account:'계정',ship:'배송',expense:'생활비 카테고리',reviewcat:'리뷰 카테고리',income:'수입 항목',card:'카드'};
 var QADD_RESERVED=['미분류','미지정','전체','선택 안 함'];
-var qadd={kind:'',host:null,panel:null};
+var QADD_CTX_NOTE={filter:'추가하면 바로 이 조건으로 골라져요',acct:'추가한 계정을 바로 골라 둘게요',bulk:'이 줄의 분류로 바로 골라져요',cmp:'추가하면 목록에 바로 나타나요 · 항목을 꾹 누르면(0.5초) 빠져요'};
+var qadd={kind:'',host:null,panel:null,ctx:null};
 var qcard={periodType:'calendar',startDay:1,startDate:'',endDate:''};
 function appendQuickAdd(container,kind,label){
   var b=document.createElement('button');
@@ -3962,12 +3989,36 @@ function quickCardPanelHTML(){
 }
 function closeQuickAdd(){
   if(qadd&&qadd.panel&&qadd.panel.parentNode)qadd.panel.parentNode.removeChild(qadd.panel);
-  qadd={kind:'',host:null,panel:null};
+  qadd={kind:'',host:null,panel:null,ctx:null};
+}
+/* v30 — ＋ 버튼이 어느 화면에 있는지: 그 자리에서 맞는 일(폼 선택 · 필터 · 계정 고르기 · 여러 줄 · 현황)을 한다 */
+function qaddContext(btn){
+  if(btn.closest('#acct-sheet')){
+    var ar=btn.closest('.acct-item'),ap=ar?ar.querySelector('[data-acct-pick]'):null;
+    return {area:'acct',rid:ap?ap.getAttribute('data-acct-pick'):''};
+  }
+  var bulkHost=btn.closest('#qbulk-preview,#bulk-preview,#exp-out');
+  if(bulkHost){
+    var which=bulkHost.id==='qbulk-preview'?'main':(bulkHost.id==='bulk-preview'?'sheet':'match');
+    var br=btn.closest('[data-bi]');
+    return {area:'bulk',which:which,bi:br?Number(br.getAttribute('data-bi')):-1};
+  }
+  if(btn.closest('#rev-form'))return {area:'form'};
+  if(btn.closest('.filters'))return {area:'filter'};
+  if(btn.closest('#card-status'))return {area:'cards'};
+  if(btn.closest('#inc-sections'))return {area:'cmp'};
+  return {area:'form'};
 }
 function openQuickAdd(kind,btn){
   closeQuickAdd();
+  var ctx=qaddContext(btn);
   var host=btn&&btn.parentNode;
   if(!host||!host.parentNode)return;
+  /* 현황 구성 카드·카드 실적 머리줄의 ＋는 머리줄 바로 아래에 펼친다 */
+  if(ctx.area==='cmp'||ctx.area==='cards'){
+    var head=btn.closest('.cmp-head');
+    if(head)host=head;
+  }
   var panel=document.createElement('div');
   panel.className='qadd-row'+(kind==='card'?' qadd-card':'');
   panel.setAttribute('data-qadd-for',kind);
@@ -3976,13 +4027,15 @@ function openQuickAdd(kind,btn){
     panel.innerHTML=quickCardPanelHTML();
   }else{
     var label=QADD_LABEL[kind]||'항목';
+    var note=QADD_CTX_NOTE[ctx.area]||'';
     panel.innerHTML='<div class="qadd-title">＋ '+esc(label)+' 추가</div>'+
       '<input id="qadd-tag-name" type="text" maxlength="30" placeholder="새 '+esc(label)+' 이름" autocomplete="off" enterkeyhint="done" aria-label="새 '+esc(label)+' 이름">'+
       '<button type="button" class="btn small solid" data-qok="1">추가</button>'+
-      '<button type="button" class="btn small ghost" data-qcancel="1">취소</button>';
+      '<button type="button" class="btn small ghost" data-qcancel="1">취소</button>'+
+      (note?'<p class="qadd-note">'+esc(note)+'</p>':'');
   }
   host.parentNode.insertBefore(panel,host.nextSibling);
-  qadd={kind:kind,host:host,panel:panel};
+  qadd={kind:kind,host:host,panel:panel,ctx:ctx};
   panel.addEventListener('click',function(e){
     if(e.target.closest('[data-qcancel]')){closeQuickAdd();return;}
     if(e.target.closest('[data-qok]')){ if(kind==='card')commitQuickCard(); else commitQuickTag(); return; }
@@ -4024,26 +4077,54 @@ function quickTagIsSelected(kind,name){
 }
 function commitQuickTag(){
   if(!qadd.panel)return;
-  var kind=qadd.kind;
+  var kind=qadd.kind,ctx=qadd.ctx||{area:'form'};
   var inp=qadd.panel.querySelector('input');
   var name=inp?String(inp.value||'').trim():'';
   if(!name){toast('이름을 적어 주세요');if(inp)try{inp.focus();}catch(e){}return;}
   if(QADD_RESERVED.indexOf(name)>=0||(kind==='income'&&name===INCOME_AUTO)){toast('그 이름은 기본 항목이라 쓸 수 없어요');if(inp)try{inp.focus();}catch(e){}return;}
+  var label=QADD_LABEL[kind]||'항목';
   var exists=tagList(kind).indexOf(name)>=0;
-  selectQuickTag(kind,name);
-  if(exists){
+  if(ctx.area==='form'){
+    selectQuickTag(kind,name);
+    if(exists){
+      closeQuickAdd();
+      renderFormChips();
+      if(kind==='income')renderSideCats();
+      saveDraftSoon();
+      toast('이미 있는 항목이에요 · 골라 뒀어요');
+      return;
+    }
+    recentTouch(kind,name);
+    tagAdd(kind,name);   /* afterTagChange → 필터·폼 칩·항목 관리 다시 그림 */
     closeQuickAdd();
-    renderFormChips();
-    if(kind==='income')renderSideCats();
+    toast('‘'+name+'’ '+label+' 추가했어요 · 골라 뒀어요');
     saveDraftSoon();
-    toast('이미 있는 항목이에요 · 골라 뒀어요');
     return;
   }
-  recentTouch(kind,name);
-  tagAdd(kind,name);   /* afterTagChange → 필터·폼 칩·항목 관리 다시 그림 */
+  if(!exists){recentTouch(kind,name);tagAdd(kind,name);}
   closeQuickAdd();
-  toast('‘'+name+'’ '+(QADD_LABEL[kind]||'항목')+' 추가했어요 · 골라 뒀어요');
-  saveDraftSoon();
+  if(ctx.area==='filter'){
+    if(kind==='group')S.group=name;else if(kind==='account')S.account=name;else if(kind==='ship')S.ship=name;
+    renderFilters();renderLedger();
+    toast(exists?('이미 있는 항목이에요 · '+label+' 조건으로 골랐어요'):('‘'+name+'’ '+label+' 추가했어요 · 조건으로 골랐어요'));
+  }else if(ctx.area==='acct'){
+    var rid=ctx.rid,full=false;
+    if(rid&&typeof ACCT!=='undefined'&&ACCT.picks&&ACCT.picks[rid]){
+      var arr=ACCT.picks[rid].slice(),lim=ACCT.limit[rid]||2;
+      if(arr.indexOf(name)<0){
+        if(arr.length<lim){arr.push(name);ACCT.picks[rid]=arr;}else full=true;
+      }
+    }
+    renderAcctSheet();
+    toast(full?('수량이 '+(ACCT.limit[rid]||2)+'개라 계정은 '+(ACCT.limit[rid]||2)+'개까지 고를 수 있어요'):(exists?('이미 있는 계정이에요 · 골라 뒀어요'):('‘'+name+'’ 계정 추가했어요 · 골라 뒀어요')));
+  }else if(ctx.area==='bulk'){
+    var st=BULK[ctx.which],it=(st&&st.items)?st.items[ctx.bi]:null;
+    if(it){it.cat=name;bulkRender(ctx.which);}
+    toast(exists?('이미 있는 항목이에요 · 골라 뒀어요'):('‘'+name+'’ '+label+' 추가했어요 · 골라 뒀어요'));
+  }else{
+    toast(exists?'이미 있는 항목이에요':('‘'+name+'’ '+label+' 추가했어요'));
+  }
+  noteSaved();
 }
 function selectQuickCard(id){
   if(formType==='review'){
@@ -4057,13 +4138,19 @@ function selectQuickCard(id){
 }
 function commitQuickCard(){
   if(!qadd.panel)return;
+  var ctx=qadd.ctx||{area:'form'};
   var panel=qadd.panel;
   var nameEl=panel.querySelector('#qadd-card-name');
   var name=nameEl?String(nameEl.value||'').trim():'';
   if(!name){toast('카드 이름을 적어 주세요');if(nameEl)try{nameEl.focus();}catch(e){}return;}
   var dup=null;
   cards.forEach(function(c){if(c.name===name)dup=c;});
-  if(dup){closeQuickAdd();selectQuickCard(dup.id);toast('이미 있는 카드예요 · 골라 뒀어요');return;}
+  if(dup){
+    closeQuickAdd();
+    if(ctx.area==='form'){selectQuickCard(dup.id);toast('이미 있는 카드예요 · 골라 뒀어요');}
+    else toast('이미 있는 카드예요');
+    return;
+  }
   var targetEl=panel.querySelector('#qadd-card-target');
   var target=moneyNum(targetEl?targetEl.value:'');
   var pt=qcard.periodType;
@@ -4080,10 +4167,15 @@ function commitQuickCard(){
   saveCards(cards.concat([c]));
   closeQuickAdd();
   renderCardStatus();
-  selectQuickCard(c.id);
+  if(ctx.area==='form'){
+    selectQuickCard(c.id);
+  }else{
+    renderCardChips();
+  }
   renderLedger();
   toast('‘'+name+'’ 카드 추가했어요'+(target?' · 목표 '+won(target):''));
-  saveDraftSoon();
+  if(ctx.area==='form')saveDraftSoon();
+  else noteSaved();
 }
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-qadd]'):null;
@@ -4093,7 +4185,7 @@ document.addEventListener('click',function(e){
   openQuickAdd(b.getAttribute('data-qadd'),b);
 });
 
-/* ---------- v29 — 칩 꾹 누르기(롱프레스) 삭제 ----------
+/* ---------- v29 — 칩 꾹 누르기(롱프레스) 삭제 (v30 — 필터·현황·여러 줄·계정 고르기까지) ----------
    0.5초 이상 누르고 있으면 살짝 줄였다가(진동) 손을 뗄 때 삭제 확인을 띄운다.
    스크롤·드래그(10px 이상 움직임)면 취소. iOS 사파리 터치·마우스(포인터) 모두 지원. */
 var LP_MS=500, LP_SLACK=10;
@@ -4147,7 +4239,7 @@ document.addEventListener('pointerup',lpEnd,true);
 document.addEventListener('pointercancel',function(e){if(LP.el&&(!e||e.pointerId===LP.id))lpAbort();},true);
 document.addEventListener('scroll',function(){if(LP.el)lpAbort();},true);
 document.addEventListener('contextmenu',function(e){
-  if(e.target&&e.target.closest&&e.target.closest('.chip,[data-lp],[data-qadd]'))e.preventDefault();
+  if(e.target&&e.target.closest&&e.target.closest('.chip,[data-lp],[data-qadd],.cs,.cmp-item'))e.preventDefault();
 },true);
 document.addEventListener('click',function(e){
   if(LP.supGuard){e.preventDefault();e.stopPropagation();return;}
@@ -4155,6 +4247,14 @@ document.addEventListener('click',function(e){
     e.preventDefault();e.stopPropagation();LP.supClick=false;LP.supEl=null;
   }
 },true);
+/* 계정 고르기 창에서 계정을 뺄 때: 고른 칸에 남은 이름도 정리한다 */
+function acctDropName(name){
+  if(typeof ACCT==='undefined'||!ACCT||!ACCT.picks)return;
+  ACCT.ids.forEach(function(rid){
+    var arr=ACCT.picks[rid]||[],i=arr.indexOf(name);
+    if(i>=0){arr.splice(i,1);ACCT.picks[rid]=arr;}
+  });
+}
 function lpDelete(el){
   var kind=el.getAttribute('data-lp'),val=el.getAttribute('data-lp-v');
   if(!kind||val==null||val==='')return;
@@ -4170,11 +4270,15 @@ function lpDelete(el){
     });
     return;
   }
+  if(tagList(kind).indexOf(val)<0){toast('이미 목록에 없는 항목이에요');return;}
   var label=QADD_LABEL[kind]||'항목';
   var selected=quickTagIsSelected(kind,val);
+  var inAcct=!!(el.closest&&el.closest('#acct-sheet'));
   askDialog('“'+val+'” '+label+' 항목을 목록에서 뺄까요?\n이미 적힌 장부 기록은 그대로 남아요.','빼기').then(function(ok){
     if(!ok)return;
+    if(inAcct)acctDropName(val);
     tagDel(kind,val);
+    if(inAcct&&typeof renderAcctSheet==='function')renderAcctSheet();
     saveDraftSoon();
     toast('‘'+val+'’ 항목을 뺐어요'+(selected?' · 이 기록의 값은 그대로 유지돼요':''));
   });
@@ -4319,12 +4423,13 @@ function renderFilters(){
   /* v19 — 리뷰완료 여부 필터(미입금·기간·검색과 함께 걸린다) */
   if(['전체','리뷰미완료','리뷰완료'].indexOf(S.rev)<0)S.rev='전체';
   fillChips($('#flt-review'),'리뷰',['전체','리뷰미완료','리뷰완료'],S.rev,function(v){S.rev=v;renderFilters();renderLedger();});
-  fillChips($('#flt-group'),'단톡',gl,S.group,function(v){S.group=v;renderFilters();renderLedger();});
-  appendAddChip($('#flt-group'),'group','단톡');
-  fillChips($('#flt-account'),'계정',al,S.account,function(v){S.account=v;renderFilters();renderLedger();});
-  appendAddChip($('#flt-account'),'account','계정');
-  fillChips($('#flt-ship'),'배송',sl,S.ship,function(v){S.ship=v;renderFilters();renderLedger();});
-  appendAddChip($('#flt-ship'),'ship','배송');
+  /* v30 — 필터 칩도 꾹 누르면 목록에서 빠지고, ＋를 누르면 그 자리에서 바로 추가된다(항목 관리 화면 이동 없음) */
+  fillChips($('#flt-group'),'단톡',gl,S.group,function(v){S.group=v;renderFilters();renderLedger();},'group');
+  appendQuickAdd($('#flt-group'),'group','단톡방');
+  fillChips($('#flt-account'),'계정',al,S.account,function(v){S.account=v;renderFilters();renderLedger();},'account');
+  appendQuickAdd($('#flt-account'),'account','계정');
+  fillChips($('#flt-ship'),'배송',sl,S.ship,function(v){S.ship=v;renderFilters();renderLedger();},'ship');
+  appendQuickAdd($('#flt-ship'),'ship','배송');
 }
 
 /* ---------- 검색: 품목명·메모·단톡·계정 + 날짜·금액 ---------- */
@@ -5078,9 +5183,9 @@ function renderAcctSheet(){
     var picks=(ACCT.picks[r.id]||[]).slice();
     var chips=accs.map(function(a){
       var on=picks.indexOf(a)>=0;
-      return '<button type="button" class="chip'+(on?' on':'')+'" data-acct-pick="'+esc(r.id)+'" data-acct-name="'+esc(a)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(a)+'</button>';
+      return '<button type="button" class="chip'+(on?' on':'')+'" data-acct-pick="'+esc(r.id)+'" data-acct-name="'+esc(a)+'" data-lp="account" data-lp-v="'+esc(a)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(a)+'</button>';
     }).join('');
-    chips+='<button type="button" class="chip more" data-addchip="account" aria-label="계정 추가">＋</button>';
+    chips+='<button type="button" class="chip more qadd-chip" data-qadd="account" aria-label="계정 바로 추가">＋</button>';
     var per=picks.length?(' · 계정마다 상품 '+won(picks.length?Math.round(unit*q/picks.length):0)+(ex?' + 리뷰비 '+won(Math.round(ex/picks.length)):'')):'';
     return '<div class="acct-item">'+
       '<div class="paysum">'+
@@ -8058,13 +8163,16 @@ function bulkRenderTypes(which){
 function bulkCatRowHTML(it,i){
   var list=recentSort('expense',[UNC].concat(catList('expense').filter(function(v){return v!==UNC;})));
   var cur=String(it.cat==null?'':it.cat);
+  if(cur&&cur!==UNC&&list.indexOf(cur)<0)list.push(cur);   /* v30 — 목록에서 뺀 카테고리도 이 줄의 값은 그대로 보여 준다 */
+  var tags=tagList('expense');
   var chips=list.map(function(v){
     var val=(v===UNC?'':v);
-    return '<button type="button" class="chip'+(val===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(val)+'"'+
+    var lp=(val&&tags.indexOf(val)>=0)?(' data-lp="expense" data-lp-v="'+esc(val)+'"'):'';
+    return '<button type="button" class="chip'+(val===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(val)+'"'+lp+
       ' aria-pressed="'+(val===cur?'true':'false')+'">'+esc(v)+'</button>';
   }).join('');
   return '<div class="chiprow wrap bulk-cats">'+chips+
-    '<button type="button" class="chip more" data-addchip="expense" aria-label="생활비 카테고리 추가">＋</button></div>';
+    '<button type="button" class="chip more qadd-chip" data-qadd="expense" aria-label="생활비 카테고리 바로 추가">＋</button></div>';
 }
 /* v25 — 수입 여러 줄: 줄마다 수입 분류(리뷰수입·기자단 등)를 고른다 */
 function bulkSideCatRowHTML(it,i){
@@ -8072,12 +8180,14 @@ function bulkSideCatRowHTML(it,i){
   var cur=String(it.cat==null?'':it.cat);
   if(cur&&list.indexOf(cur)<0)list.push(cur);
   if(!cur&&list.length)cur=list[0];
+  var tags=tagList('income');
   var chips=list.map(function(v){
-    return '<button type="button" class="chip'+(v===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(v)+'"'+
+    var lp=(v!==INCOME_AUTO&&tags.indexOf(v)>=0)?(' data-lp="income" data-lp-v="'+esc(v)+'"'):'';
+    return '<button type="button" class="chip'+(v===cur?' on':'')+'" data-bcat="'+i+'" data-bcatv="'+esc(v)+'"'+lp+
       ' aria-pressed="'+(v===cur?'true':'false')+'">'+esc(v)+'</button>';
   }).join('');
   return '<div class="chiprow wrap bulk-cats">'+chips+
-    '<button type="button" class="chip more" data-addchip="income" aria-label="수입 항목 추가">＋</button></div>';
+    '<button type="button" class="chip more qadd-chip" data-qadd="income" aria-label="수입 항목 바로 추가">＋</button></div>';
 }
 function bulkPreviewHTML(which){
   var st=BULK[which];
@@ -8474,7 +8584,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v29</b> · 2026-12-18 — 입력·수정 창의 항목 칩(단톡방·카테고리·계정·카드·배송·생활비/수입 항목)을 <b>＋</b>로 그 자리에서 바로 추가하고, <b>꾹 누르면</b>(0.5초) 목록에서 뺄 수 있어요. 카드도 이름만 넣어 바로 추가되고 목표 금액·실적 기간은 선택이에요. 이미 적힌 장부 기록은 그대로 남아요. (v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v30</b> · 2026-12-21 — 장부 필터·현황 구성·카드 실적·계정 고르기·여러 줄 미리보기까지 <b>모든 항목 칩 줄</b>에서 항목 관리 화면으로 옮기지 않고, <b>＋</b>로 그 자리에서 바로 추가하고 <b>꾹 누르면</b>(0.5초) 목록에서 뺄 수 있어요. 이미 적힌 장부 기록은 그대로 남아요. (v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
