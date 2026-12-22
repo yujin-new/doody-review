@@ -2570,7 +2570,8 @@ $('.dialog-bg').addEventListener('click',function(){closeDialog(false);});
 
 /* ---------- summary ---------- */
 function effectivePaidDate(r){
-  return r.paid_date||(paidAmount(r)>0?r.date:'');
+  /* v31 — 상품 금액이 0원이어도 입금된 리뷰비가 있으면 구매일을 입금 기준일로 쓴다 */
+  return r.paid_date||((paidAmount(r)>0||paidExtra(r)>0)?r.date:'');
 }
 /* 한 달 = 1일~말일 */
 function monthRange(M){
@@ -2618,7 +2619,8 @@ function incomeCatItems(P,cat){
     reviews.forEach(function(r){
       var ex=paidExtra(r);   /* v16 — 입금한 계정 몫만 */
       if(ex<=0)return;
-      if(!(paidAmount(r)>0&&inPeriod(effectivePaidDate(r),P)))return;
+      /* v31 — 상품 금액이 0원이어도 입금된 리뷰비가 있으면 기간 수입에 포함(periodIncome과 같은 기준) */
+      if(!inPeriod(effectivePaidDate(r),P))return;
       var pd=r.paid_date||'';
       out.push({kind:'rev',id:r.id,date:pd||r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
         meta:[String(r.group||'').trim(),(pd?'':'입금일 미기록 · 구매일 기준')].filter(Boolean).join(' · '),amt:ex});
@@ -3808,8 +3810,10 @@ function dayStats(iso){
   });
   reviews.forEach(function(r){
     if(r.date===iso)st.reviewSpend+=total(r);
-    var pa=paidAmount(r);
-    if(pa>0&&effectivePaidDate(r)===iso){st.payback+=pa;st.extra+=paidExtra(r);}
+    /* v31 — 상품 입금액과 리뷰비 입금액을 따로 본다(상품 0원 + 리뷰비만 입금된 건도 수입에 잡히게) */
+    var ed=effectivePaidDate(r), pa=paidAmount(r), px=paidExtra(r);
+    if(pa>0&&ed===iso)st.payback+=pa;
+    if(px>0&&ed===iso)st.extra+=px;
   });
   return st;
 }
@@ -3825,8 +3829,10 @@ function periodStats(P){
   });
   reviews.forEach(function(r){
     if(inPeriod(r.date,P))st.reviewSpend+=total(r);
-    var pa=paidAmount(r);
-    if(pa>0&&inPeriod(effectivePaidDate(r),P)){st.payback+=pa;st.extra+=paidExtra(r);}
+    /* v31 — 상품 입금액과 리뷰비 입금액을 따로 본다(상품 0원 + 리뷰비만 입금된 건도 수입에 잡히게) */
+    var ed=effectivePaidDate(r), pa=paidAmount(r), px=paidExtra(r);
+    if(pa>0&&inPeriod(ed,P))st.payback+=pa;
+    if(px>0&&inPeriod(ed,P))st.extra+=px;
   });
   return st;
 }
@@ -6975,7 +6981,8 @@ function renderCalendarDay(){
   entries.filter(function(e){return e.date===iso&&e.type==='point';}).forEach(function(e){rows.push(dayRowHTML(e));});
   reviews.filter(function(r){return r.date===iso;}).forEach(function(r){rows.push(dayRowRev(r,'buy'));});
   reviews.filter(function(r){return paidAmount(r)>0&&effectivePaidDate(r)===iso;}).forEach(function(r){rows.push(dayRowRev(r,'pay'));});
-  reviews.filter(function(r){return paidAmount(r)>0&&effectivePaidDate(r)===iso&&paidExtra(r)>0;}).forEach(function(r){rows.push(dayRowRev(r,'inc'));});
+  /* v31 — 상품 금액이 0원이어도 입금된 리뷰비가 있으면 그날 수입 내역에 보여 준다 */
+  reviews.filter(function(r){return paidExtra(r)>0&&effectivePaidDate(r)===iso;}).forEach(function(r){rows.push(dayRowRev(r,'inc'));});
   host.innerHTML='<div class="day-card">'+
     '<div class="day-head"><span class="day-title">'+m+'월 '+d+'일 ('+dow+')</span>'+
       '<span class="day-net">'+(net===0?'0원':((net<0?'−':'+')+fmt(Math.abs(net))+'원'))+'</span></div>'+
@@ -8584,7 +8591,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v30</b> · 2026-12-21 — 장부 필터·현황 구성·카드 실적·계정 고르기·여러 줄 미리보기까지 <b>모든 항목 칩 줄</b>에서 항목 관리 화면으로 옮기지 않고, <b>＋</b>로 그 자리에서 바로 추가하고 <b>꾹 누르면</b>(0.5초) 목록에서 뺄 수 있어요. 이미 적힌 장부 기록은 그대로 남아요. (v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v31</b> · 2026-12-23 — 상품 금액이 0원이고 추가 리뷰비만 입금된 건도 <b>입금일(비어 있으면 구매일)</b> 기준으로 위쪽 <b>수입</b>·현황 <b>현금 흐름 수입</b>·<b>수입 구성</b>·달력 <b>수입</b>에 똑같이 잡히도록 맞췄어요. (v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
