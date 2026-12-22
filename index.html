@@ -341,9 +341,10 @@ html[data-mode="dark"]{
 .card-add-cta{margin-top:6px;display:inline-flex}
 .cmp-note{margin:6px 2px 0;font-size:10.5px;color:var(--muted);line-height:1.45}
 .bd-row.out .bd-amt{color:var(--amber)}
-.cm[data-cmp]{text-align:left;font:inherit;color:inherit;display:block;width:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
-.cm[data-cmp]:active{transform:scale(.97)}
-.cm[data-cmp] .cm-l,.cm[data-cmp] .cm-v{display:block}
+.cm[data-cmp],.cm[data-caltile]{text-align:left;font:inherit;color:inherit;display:block;width:100%;cursor:pointer;-webkit-appearance:none;appearance:none}
+.cm[data-cmp]:active,.cm[data-caltile]:active{transform:scale(.97)}
+.cm[data-cmp] .cm-l,.cm[data-cmp] .cm-v,.cm[data-caltile] .cm-l,.cm[data-caltile] .cm-v{display:block}
+.cm[data-caltile]:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
 .tag.cat{background:transparent;border:1px dashed var(--rose-line);color:var(--rose-2)}
 .chiprow.wrap{flex-wrap:wrap;overflow-x:visible;row-gap:6px}
 
@@ -357,8 +358,8 @@ html[data-mode="dark"]{
 .cat-tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;background:var(--slate-bg);color:var(--slate)}
 
 /* match */
-textarea#stmt,textarea#exp-stmt{width:100%;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-size:12.5px;line-height:1.6;outline:none;resize:vertical;font-family:var(--mono)}
-textarea#stmt:focus,textarea#exp-stmt:focus{border-color:var(--ink2)}
+textarea#stmt{width:100%;min-width:0;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-size:12.5px;line-height:1.6;outline:none;resize:vertical;font-family:var(--mono)}
+textarea#stmt:focus{border-color:var(--ink2)}
 .stmt-actions{display:flex;gap:7px;margin:9px 0 14px;flex-wrap:wrap}
 .file-btn{display:inline-flex;align-items:center;gap:5px}
 .match-card{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:8px;box-shadow:var(--shadow)}
@@ -1123,7 +1124,7 @@ function paintTheme(id,mode){
     <button class="tab on" data-tab="ledger" role="tab"><i>📋</i>리뷰 장부</button>
     <button class="tab" data-tab="calendar" role="tab"><i>📅</i>달력</button>
     <button class="tab" data-tab="income" role="tab"><i>💰</i>현황</button>
-    <button class="tab" data-tab="match" role="tab"><i>🔍</i>내역 대조</button>
+    <button class="tab" data-tab="match" role="tab"><i>🔍</i>입금 대조</button>
     <button class="tab" data-tab="schedule" role="tab"><i>⏰</i>마감·일정</button>
   </nav>
 
@@ -1255,24 +1256,16 @@ function paintTheme(id,mode){
     </section>
 
     <section id="view-match" class="view" hidden>
-      <div class="view-head"><h2>내역 대조</h2></div>
+      <div class="view-head"><h2>입금 대조</h2></div>
       <div id="pending-deposits" hidden></div>
-      <div class="card" id="exp-match" style="margin-bottom:12px">
-        <div class="view-head" style="margin:0 0 6px"><h3>지출 내역 대조 · 여러 줄</h3></div>
-        <p class="hint" style="margin:0 2px 8px">구매 내역이나 생활비를 여러 줄로 붙여넣으면 장부와 맞춰 보고, <b>장부에 없는 건은 새 지출로</b> 각각 추가해요.</p>
-        <div class="f"><span class="fl">등록할 유형</span><div class="chiprow" id="exp-types"></div></div>
-        <textarea id="exp-stmt" rows="5" style="margin-top:8px" placeholder="한 줄에 한 건씩 붙여넣으세요&#10;예) 헤드셋 32,900&#10;12.06 고데기 27,900 ○○방&#10;장보기 | 23,000 | | 12.08"></textarea>
+      <div class="card" id="dep-match" style="margin-bottom:12px">
+        <div class="view-head" style="margin:0 0 6px"><h3>입금 내역 대조 · 여러 줄</h3></div>
+        <p class="hint" style="margin:0 2px 8px">은행 입금내역을 여러 줄 붙여넣으면, 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요.</p>
+        <textarea id="stmt" rows="4" placeholder="2026-12-05  32,900  헤드셋 페이백&#10;2026-12-06  27,900  고데기 리뷰비 포함&#10;12/06  8,900  발매트"></textarea>
         <div class="stmt-actions">
-          <button class="btn solid" id="exp-parse" type="button">대조하기</button>
-          <button class="btn ghost" id="exp-clear" type="button">지우기</button>
+          <button class="btn solid" id="btn-parse" type="button">대조하기</button>
+          <label class="btn ghost file-btn">CSV·텍스트 올리기<input type="file" id="csvfile" accept=".csv,.txt,text/csv,text/plain" hidden></label>
         </div>
-        <div id="exp-out"></div>
-      </div>
-      <p class="hint">은행 입금내역을 붙여넣거나 CSV·텍스트로 올리면, 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요.</p>
-      <textarea id="stmt" rows="6" placeholder="2026-12-05  32,900  헤드셋 페이백&#10;2026-12-06  27,900  고데기 리뷰비 포함&#10;12/06  8,900  발매트"></textarea>
-      <div class="stmt-actions">
-        <button class="btn solid" id="btn-parse">대조하기</button>
-        <label class="btn ghost file-btn">CSV·텍스트 올리기<input type="file" id="csvfile" accept=".csv,.txt,text/csv,text/plain" hidden></label>
       </div>
       <div id="match-out"></div>
     </section>
@@ -2310,7 +2303,7 @@ function afterTagChange(){
   renderSideCats();
   renderManageSheet();
   /* 항목 관리에서 생활비 카테고리를 추가·삭제하면 여러 줄 붙여넣기 줄의 칩도 다시 그린다 */
-  if(typeof bulkRender==='function'){['sheet','match','main'].forEach(function(w){bulkRender(w);});}
+  if(typeof bulkRender==='function'){['sheet','main'].forEach(function(w){bulkRender(w);});}
   renderLedger();
   renderSummary();
   renderIncome();
@@ -4003,9 +3996,9 @@ function qaddContext(btn){
     var ar=btn.closest('.acct-item'),ap=ar?ar.querySelector('[data-acct-pick]'):null;
     return {area:'acct',rid:ap?ap.getAttribute('data-acct-pick'):''};
   }
-  var bulkHost=btn.closest('#qbulk-preview,#bulk-preview,#exp-out');
+  var bulkHost=btn.closest('#qbulk-preview,#bulk-preview');
   if(bulkHost){
-    var which=bulkHost.id==='qbulk-preview'?'main':(bulkHost.id==='bulk-preview'?'sheet':'match');
+    var which=bulkHost.id==='qbulk-preview'?'main':'sheet';
     var br=btn.closest('[data-bi]');
     return {area:'bulk',which:which,bi:br?Number(br.getAttribute('data-bi')):-1};
   }
@@ -6879,8 +6872,10 @@ function renderCalendar(){
     {c:'payback',l:'페이백',v:st.payback}
   ];
   $('#cal-sum').className='cal-sum cm-grid'+(tiles.length>4?' five':'');
-  $('#cal-sum').innerHTML=tiles.map(function(t){
-    return '<div class="cm '+t.c+'"><div class="cm-l">'+t.l+'</div><div class="cm-v">'+won(t.v)+'</div></div>';
+  /* v32 — 달력 월별 요약 4칸을 누르면 그 달의 실제 내역을 바텀시트로 보여 준다 */
+  var tileKeys=['income','pure','review','payback'];
+  $('#cal-sum').innerHTML=tiles.map(function(t,i){
+    return '<button type="button" class="cm '+t.c+'" data-caltile="'+tileKeys[i]+'" aria-label="'+CAL.m+'월 '+t.l+' 내역 보기"><span class="cm-l">'+t.l+'</span><span class="cm-v">'+won(t.v)+'</span></button>';
   }).join('');
 
   var first=new Date(CAL.y,CAL.m-1,1);
@@ -6961,6 +6956,83 @@ function dayRowRev(r,kind){
     '<span class="dr-a '+amtCls+'">'+(pay||inc?'+':'−')+fmt(amt)+'원</span>'+
   '</button>';
 }
+/* ---------- v32 — 달력 월별 요약 4칸 → 그 달 내역 시트 ----------
+   합계는 달력 카드와 같은 monthStats/statIncome 기준으로 계산하고,
+   목록 금액의 합도 그 값과 1원까지 같게 만든다. */
+function calTileItems(kind,M){
+  var P=monthRange(M),out=[];
+  if(kind==='income'){
+    entries.forEach(function(e){
+      if(e.type==='expense'||e.type==='point')return;
+      if(!inPeriod(e.date,P))return;
+      var ev=Number(e.amount)||0;
+      if(!ev)return;
+      var cat=(e.type==='salary'?'월급':(e.cat||'기타'));
+      out.push({kind:'ent',id:e.id,date:e.date||'',name:String(e.title||'').trim()||typeShort(e.type),
+        meta:[cat,String(e.memo||'').trim()].filter(Boolean).join(' · '),amt:ev});
+    });
+    reviews.forEach(function(r){
+      var ex=paidExtra(r);
+      if(ex<=0)return;
+      var ed=effectivePaidDate(r);
+      if(!inPeriod(ed,P))return;
+      out.push({kind:'rev',id:r.id,date:ed||r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
+        meta:[INCOME_AUTO,String(r.group||'').trim(),(r.paid_date?'':'입금일 미기록 · 구매일 기준')].filter(Boolean).join(' · '),amt:ex});
+    });
+  }else if(kind==='pure'){
+    entries.forEach(function(e){
+      if(e.type!=='expense'||!inPeriod(e.date,P))return;
+      var ev=Number(e.amount)||0;
+      if(!ev)return;
+      out.push({kind:'ent',id:e.id,date:e.date||'',name:String(e.title||'').trim()||'생활비',
+        meta:[String(e.cat||'').trim(),String(e.memo||'').trim()].filter(Boolean).join(' · '),amt:ev});
+    });
+  }else if(kind==='review'){
+    reviews.forEach(function(r){
+      if(!inPeriod(r.date,P))return;
+      var rv=total(r);
+      if(!rv)return;   /* 0원 상품(리뷰비만 있는 건)은 리뷰지출 0원이라 빼 둔다 */
+      out.push({kind:'rev',id:r.id,date:r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
+        meta:[String(r.cat||'').trim(),String(r.group||'').trim(),acctText(r),String(r.ship||'').trim()].filter(Boolean).join(' · '),amt:rv});
+    });
+  }else if(kind==='payback'){
+    reviews.forEach(function(r){
+      var pa=paidAmount(r);
+      if(pa<=0)return;
+      var ed=effectivePaidDate(r);
+      if(!inPeriod(ed,P))return;
+      var pd=r.paid_date||'';
+      out.push({kind:'rev',id:r.id,date:ed||r.date||'',name:String(r.name||'').trim()||'(상품명 없음)',
+        meta:[String(r.group||'').trim(),(pd?'입금 '+shortDate(pd):'입금일 미기록 · 구매일 기준'),(r.depositor?'입금자 '+r.depositor:'')].filter(Boolean).join(' · '),amt:pa});
+    });
+  }
+  out.sort(function(a,b){return String(b.date).localeCompare(String(a.date))||b.amt-a.amt;});
+  return out;
+}
+var CAL_TILE_META={
+  income:{label:'수입',meta:'입금된 리뷰비와 수입 항목(기자단·당근·기타) 합계',scope:'income'},
+  pure:{label:'순수지출',meta:'생활비 지출 합계 · 포인트·쿠폰 사용은 빠져요',scope:'expense'},
+  review:{label:'리뷰지출',meta:'리뷰 선결제 금액 합계',scope:'expense'},
+  payback:{label:'페이백',meta:'입금일 기준 상품 페이백 합계',scope:'payback'}
+};
+function openCalTileDetail(kind){
+  if(!CAL.y)calInit();
+  var M=CAL.y+'-'+pad2(CAL.m);
+  var tm=CAL_TILE_META[kind];
+  if(!tm)return;
+  var st=monthStats(M);
+  var val=kind==='income'?statIncome(st):(kind==='pure'?st.pure:(kind==='review'?st.reviewSpend:st.payback));
+  var items=calTileItems(kind,M);
+  var wait=(kind==='income')?incomeCatWaiting(monthRange(M),INCOME_AUTO):null;
+  openDetailSheet({title:tm.label,meta:CAL.y+'년 '+CAL.m+'월 · '+tm.meta,items:items,total:val,count:items.length,
+    wait:wait,scope:tm.scope,
+    tip:'내역을 하나 누르면 그 기록의 수정 창이 열려요.'+((wait&&wait.length)?' 아래 대기 금액은 아직 입금되지 않아 이 달 합계에 안 들어가요.':'')});
+}
+$('#cal-sum').addEventListener('click',function(e){
+  var b=e.target.closest('[data-caltile]');
+  if(!b)return;
+  openCalTileDetail(b.getAttribute('data-caltile'));
+});
 function renderCalendarDay(){
   var host=$('#cal-day');
   if(!host)return;
@@ -7706,7 +7778,7 @@ function renderPendingDeposits(){
     '</div>'+
   '</div>';
 }
-/* 내역 대조 탭을 열 때·앱을 열 때 대기 줄을 입력창에 채우고 바로 후보를 그린다 */
+/* 입금 대조 탭을 열 때·앱을 열 때 대기 줄을 입력창에 채우고 바로 후보를 그린다 */
 function syncPendingDeposits(force){
   var lines=pendLines();
   pendingDepLines=lines;
@@ -7920,17 +7992,16 @@ $('#pending-deposits').addEventListener('click',function(e){
   if(e.target.closest('[data-pend-later]')){
     ssSet(PEND_LATER,'1');
     showTab('ledger');
-    toast('입금 줄은 그대로 두었어요. 내역 대조에서 다시 볼 수 있어요');
+    toast('입금 줄은 그대로 두었어요. 입금 대조에서 다시 볼 수 있어요');
   }
 });
 
 /* ---------- 여러 줄 지출 붙여넣기(일괄 등록·대조) ---------- */
 var BULK_UI={
   sheet:{text:'#bulk-text',preview:'#bulk-preview',types:'#bulk-types',btn:'#bulk-parse',clear:'#bulk-clear',pay:'#bulk-pays'},
-  match:{text:'#exp-stmt',preview:'#exp-out',types:'#exp-types',btn:'#exp-parse',clear:'#exp-clear'},
   main:{text:'#qbulk-text',preview:'#qbulk-preview',types:'#qbulk-types',btn:'#qbulk-parse',clear:'#qbulk-clear',pay:'#qbulk-pays'}
 };
-var BULK={sheet:{items:[],type:'review',pay:''},match:{items:[],type:'review'},main:{items:[],type:'review',pay:''}};
+var BULK={sheet:{items:[],type:'review',pay:''},main:{items:[],type:'review',pay:''}};
 function bulkUI(which){return BULK_UI[which]||BULK_UI.sheet;}
 function bulkEl(which,key){
   var ui=bulkUI(which),sel=ui[key];
@@ -8203,7 +8274,7 @@ function bulkPreviewHTML(which){
     var on=it.inc!==false;
     var itType=(Number(it.extra)>0&&st.type!=='side')?'review':st.type;   /* v15 — '+'가 붙은 줄은 리뷰 선결제 */
     var itTn=bulkTypeName(itType);
-    var tag=it.match?('<span class="bulk-tag">'+(which==='match'?'장부에 있음 · 빼 둠':'장부에 비슷한 건 있음')+'</span>'):'<span class="bulk-tag new">새 '+itTn+'</span>';
+    var tag=it.match?'<span class="bulk-tag">장부에 비슷한 건 있음</span>':'<span class="bulk-tag new">새 '+itTn+'</span>';
     var why=it.match?('<p class="bulk-why">'+esc(it.match.label)+"</p>"):('<p class="bulk-why new">장부에 없는 건이라 새로 추가해요</p>');
     return '<div class="bulk-row'+(on?'':' off')+'" data-bi="'+i+'">'+
       '<div class="bulk-top">'+
@@ -8253,7 +8324,7 @@ function bulkParse(which){
   }
   items.forEach(function(it){
     it.match=bulkMatchOf(it,st.type);
-    it.inc=!(which==='match'&&it.match);
+    it.inc=true;
     /* 생활비 줄은 그 줄이 고른 카테고리로 저장된다 — 처음에는 메인 폼에서 고른 카테고리에서 시작 */
     it.cat=(which!=='sheet')?'':(st.type==='expense'?(formCat||''):(st.type==='side'?(it.cat||sideCat||'기타'):''));
   });
@@ -8349,7 +8420,7 @@ function bulkBind(which){
     bulkRender(which);
   });
 }
-['sheet','match','main'].forEach(function(which){
+['sheet','main'].forEach(function(which){
   var ui=bulkUI(which);
   var btn=$(ui.btn);
   if(btn)btn.addEventListener('click',function(){bulkParse(which);});
@@ -8591,7 +8662,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v31</b> · 2026-12-23 — 상품 금액이 0원이고 추가 리뷰비만 입금된 건도 <b>입금일(비어 있으면 구매일)</b> 기준으로 위쪽 <b>수입</b>·현황 <b>현금 흐름 수입</b>·<b>수입 구성</b>·달력 <b>수입</b>에 똑같이 잡히도록 맞췄어요. (v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v32</b> · 2026-12-23 — 달력 월별 요약 <b>수입·순수지출·리뷰지출·페이백</b> 네 칸을 누르면 그 달의 내역이 팝업으로 열리고, <b>내역 대조</b> 탭은 <b>입금 대조</b>로 바뀌며 입금 여러 건 대조만 남겼어요. (v31 상품 0원+리뷰비만 입금된 건도 수입에 잡히게, v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
@@ -8932,7 +9003,7 @@ function bootApp(){
     refreshLocalBackup().then(function(ok){
       if(ok&&localBackup.exists)setSaveState('srvonly',localBackup.saved_at);
     });
-    /* 은행 캡처에서 읽은 입금 줄이 남아 있으면 열자마자 내역 대조 탭에 후보를 띄운다 */
+    /* 은행 캡처에서 읽은 입금 줄이 남아 있으면 열자마자 입금 대조 탭에 후보를 띄운다 */
     if(pendLines().length&&ssGet(PEND_LATER)!=='1'){
       showTab('match');
     }
