@@ -371,6 +371,11 @@ textarea#stmt:focus{border-color:var(--ink2)}
 .m-body{font-size:13px;font-weight:700;margin-top:7px}
 .m-body small{font-weight:600;color:var(--muted);font-size:11px}
 .m-txn{font-size:10.5px;color:var(--muted);margin-top:3px;word-break:break-all}
+/* v34 — 입금 대조: 입금일과 날짜 출처 표시 */
+.m-txn b{color:var(--ink2);font-family:var(--mono);font-weight:700}
+.m-dsrc{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;vertical-align:1px;border:1px solid var(--line);color:var(--muted);background:var(--paper2)}
+.m-dsrc.header{color:var(--blue);border-color:var(--blue-line);background:var(--blue-bg)}
+.m-dsrc.today{color:var(--amber);border-color:var(--amber);background:var(--amber-bg)}
 .diff{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink2);margin-top:9px;line-height:1.4}
 .diff input{width:16px;height:16px;accent-color:var(--blue);flex:0 0 auto}
 .m-actions{margin-top:10px}
@@ -1263,8 +1268,8 @@ function paintTheme(id,mode){
       <div id="pending-deposits" hidden></div>
       <div class="card" id="dep-match" style="margin-bottom:12px">
         <div class="view-head" style="margin:0 0 6px"><h3>입금 내역 대조 · 여러 줄</h3></div>
-        <p class="hint" style="margin:0 2px 8px">은행 입금내역을 여러 줄 붙여넣으면, 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요.</p>
-        <textarea id="stmt" rows="4" placeholder="2026-12-05  32,900  헤드셋 페이백&#10;2026-12-06  27,900  고데기 리뷰비 포함&#10;12/06  8,900  발매트"></textarea>
+        <p class="hint" style="margin:0 2px 8px"><b>금액만</b> 한 줄씩 써도 돼요. 맨 위에 <b>날짜만</b>(<b>2026-12-28</b> · <b>12/28</b> · <b>12월 28일</b>) 쓰고 아래에 금액을 줄바꿈해 쓰면 그 날짜로, 날짜 줄이 없으면 <b>오늘 날짜</b>로 입금확인돼요. 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요.</p>
+        <textarea id="stmt" rows="5" placeholder="2026-12-28&#10;35,500&#10;12,000&#10;8,900&#10;2026-12-05 32,900 헤드셋"></textarea>
         <div class="stmt-actions">
           <button class="btn solid" id="btn-parse" type="button">대조하기</button>
           <label class="btn ghost file-btn">CSV·텍스트 올리기<input type="file" id="csvfile" accept=".csv,.txt,text/csv,text/plain" hidden></label>
@@ -6561,39 +6566,70 @@ document.addEventListener('click',function(e){
 var matchState=null;
 var FEE_MIN=1000, FEE_MAX=10000; /* 리뷰비로 볼 수 있는 차액 범위 */
 
+/* ---------- v34 — 입금 대조 날짜·금액 줄 해석 ----------
+   · 날짜가 있는 줄(2026-12-28 · 2026.12.28 · 2026/12/28 · 2026-12-28(월) · 12-28 · 12/28 · 12.28 · 12월 28일)은
+     그 날짜를 쓰고, 금액이 없는 날짜 줄이면 그 아래 금액 줄들의 날짜(currentDate)로 기억한다.
+   · 날짜 없는 금액 줄(35500 · 35,500 · 35500원 · +35,500 · 35500 메모)은
+     위 날짜 줄이 있으면 그 날짜, 없으면 오늘(todayISO())을 입금일로 쓴다. */
+function parseStatementDate(line){
+  var m;
+  /* 2026-12-28 · 2026.12.28 · 2026/12/28 · 2026년 12월 28일 */
+  m=line.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?/);
+  if(m&&+m[2]>=1&&+m[2]<=12&&+m[3]>=1&&+m[3]<=31)
+    return {iso:m[1]+'-'+pad2(+m[2])+'-'+pad2(+m[3]),index:m.index,len:m[0].length};
+  /* 20261228 */
+  m=line.match(/(^|\D)(20\d{2})(\d{2})(\d{2})(?=\D|$)/);
+  if(m&&+m[3]>=1&&+m[3]<=12&&+m[4]>=1&&+m[4]<=31)
+    return {iso:m[2]+'-'+m[3]+'-'+m[4],index:m.index+m[1].length,len:8};
+  /* 12-28 · 12/28 · 12.28 · 12월 28일 */
+  m=line.match(/(^|[^\d])(\d{1,2})\s*([.\-\/]|월)\s*(\d{1,2})\s*일?(?=[^\d]|$)/);
+  if(m&&+m[2]>=1&&+m[2]<=12&&+m[4]>=1&&+m[4]<=31){
+    var lead=m[1].length;
+    return {iso:(new Date()).getFullYear()+'-'+pad2(+m[2])+'-'+pad2(+m[4]),index:m.index+lead,len:m[0].length-lead};
+  }
+  return null;
+}
 function parseStatement(text){
   var rows=[];
+  var currentDate='';
+  var today=todayISO();
+  var hadDate=false,hadNumber=false;
   var lines=String(text||'').replace(/\uFEFF/g,'').split(/\r?\n/);
   lines.forEach(function(line0){
     var line=line0.replace(/"/g,'').trim();
     if(!line)return;
     if(/^(거래일자|거래일|날짜|입금일|승인일|이용일|번호|no\.?|date|일시)/i.test(line))return;
-    var iso=null,rawDate='';
-    var m=line.match(/(20\d{2})[.\-\/년]\s?(\d{1,2})[.\-\/월]\s?(\d{1,2})/);
-    if(m){iso=m[1]+'-'+pad2(+m[2])+'-'+pad2(+m[3]);rawDate=m[0];}
-    else if((m=line.match(/^\s*(20\d{2})(\d{2})(\d{2})\b/))){
-      iso=m[1]+'-'+m[2]+'-'+m[3];rawDate=m[0];
-    }else if((m=line.match(/(?:^|[^\d])(\d{1,2})[.\-\/](\d{1,2})(?:[^\d]|$)/))){
-      iso=(new Date()).getFullYear()+'-'+pad2(+m[1])+'-'+pad2(+m[2]);rawDate=m[0];
-    }
-    if(!iso)return;
-    var rest=line.replace(rawDate,' ');
+    var d=parseStatementDate(line);
+    var rest=line;
+    if(d){hadDate=true;rest=line.slice(0,d.index)+' '+line.slice(d.index+d.len);}
+    rest=rest.replace(/\s+/g,' ').trim();
     var isOut=/출금|결제|승인|사용|이체보냄|자동이체/.test(rest);
     var cands=[];
-    var re=/-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d{4,}(?:\.\d+)?/g;
+    /* 날짜가 있는 줄에서는 기존처럼 4자리 이상·쉼표 금액만, 날짜 없는 금액 줄에서는 3자리 이상 숫자도 금액으로 본다 */
+    var re=d?/[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d{4,}(?:\.\d+)?/g:/[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?|[-+]?\d{3,}(?:\.\d+)?/g;
     var mm;
     while((mm=re.exec(rest))!==null){
       cands.push({v:Math.abs(parseFloat(mm[0].replace(/,/g,''))),s:mm[0],comma:mm[0].indexOf(',')>-1,neg:mm[0].charAt(0)==='-'});
     }
-    if(!cands.length)return;
+    if(cands.length)hadNumber=true;
+    if(!cands.length){
+      /* 금액 없이 날짜만 있는 줄 = 날짜 헤더: 아래 금액 줄들이 이 날짜를 쓴다 */
+      if(d)currentDate=d.iso;
+      return;
+    }
     var pick=null,i;
     for(i=0;i<cands.length;i++){if(cands[i].comma){pick=cands[i];break;}}
     if(!pick)pick=cands[0];
     if(!pick.v)return;
     if(pick.neg)isOut=true;
-    var memo=rest.replace(pick.s,' ').replace(/-?\d{1,3}(?:,\d{3})+/g,' ').replace(/[|,;\t]+/g,' ').replace(/\s+/g,' ').trim();
-    rows.push({iso:iso,amount:pick.v,memo:memo,out:isOut,raw:line0.trim()});
+    var memo=rest.replace(pick.s,' ').replace(/[-+]?\d{1,3}(?:,\d{3})+/g,' ').replace(/[₩원]/g,' ').replace(/[|,;\t]+/g,' ').replace(/\s+/g,' ').trim();
+    var iso,dateSrc;
+    if(d){iso=d.iso;dateSrc='line';currentDate=iso;}
+    else if(currentDate){iso=currentDate;dateSrc='header';}
+    else{iso=today;dateSrc='today';}
+    rows.push({iso:iso,dateSrc:dateSrc,amount:pick.v,memo:memo,out:isOut,raw:line0.trim()});
   });
+  rows.hadDate=hadDate;rows.hadNumber=hadNumber;
   return rows;
 }
 
@@ -6653,7 +6689,11 @@ function runMatch(){
   var rows=parseStatement($('#stmt').value);
   var inRows=rows.filter(function(r){return !r.out&&r.amount>0;});
   if(!inRows.length){
-    matchState={rows:rows,txns:[],done:[],error:rows.length?'입금(수입)으로 볼 금액을 찾지 못했어요. 출금·결제 줄은 대조에서 빼요.':'날짜와 금액이 있는 줄을 찾지 못했어요. 예) 2026-12-05 32,900 헤드셋 페이백'};
+    var msg='';
+    if(rows.length)msg='입금(수입)으로 볼 금액을 찾지 못했어요. 출금·결제 줄은 대조에서 빼요.';
+    else if(rows.hadDate||rows.hadNumber)msg='입금으로 볼 금액 줄이 없어요. 날짜 아래에 금액만 한 줄씩 써 주세요. 예) 35500';
+    else msg='금액이나 날짜가 있는 줄을 찾지 못했어요. 예) 35500 · 또는 2026-12-28 아래에 35,500';
+    matchState={rows:rows,txns:[],done:[],error:msg};
     renderMatch();
     return;
   }
@@ -6664,6 +6704,14 @@ function runMatch(){
     error:''
   };
   renderMatch();
+}
+
+/* 입금일이 어디서 왔는지 한눈에: 줄 날짜 / 위 날짜 헤더 / 날짜 없음→오늘 */
+function matchDateTag(t){
+  if(!t||!t.dateSrc)return '';
+  if(t.dateSrc==='today')return '<span class="m-dsrc today">날짜 없음 → 오늘</span>';
+  if(t.dateSrc==='header')return '<span class="m-dsrc header">위 날짜 적용</span>';
+  return '';
 }
 
 function candRowHTML(c,idx,selId,refCount){
@@ -6722,7 +6770,7 @@ function matchCardHTML(x,refCount){
       '<span class="badge '+badgeCls+'">'+esc(badgeTxt)+'</span>'+
       '<span class="m-amt">'+fmt(t.amount)+'원</span>'+
     '</div>'+
-    '<div class="m-txn">입금 '+esc(t.iso)+(t.memo?' · '+esc(t.memo):'')+'</div>'+
+    '<div class="m-txn">입금 <b>'+esc(t.iso)+'</b>'+matchDateTag(t)+(t.memo?' · '+esc(t.memo):'')+'</div>'+
     '<p class="m-q">'+(n>1?'비슷한 후보 '+n+'건이에요. 맞는 건을 하나 고른 뒤 확정해 주세요.':'이 입금과 맞는지 확인하고 확정해 주세요.')+'</p>'+
     (same?'<p class="m-note">같은 상품·같은 금액이 '+n+'건이라 날짜·단톡방을 보고 골라야 해요.</p>':'')+
     '<div class="cand-list">'+body+'</div>'+
@@ -6784,6 +6832,13 @@ function renderMatch(){
   });
   var refCount={};
   open.forEach(function(x){x.cands.forEach(function(c){refCount[c.rev.id]=(refCount[c.rev.id]||0)+1;});});
+  /* v34 — 날짜 출처 안내: 위 날짜 헤더를 쓴 날짜와, 날짜 없이 오늘로 잡힌 줄 수 */
+  var todayN=0,hdrDates=[];
+  matchState.txns.forEach(function(x){
+    if(!x.row)return;
+    if(x.row.dateSrc==='today')todayN++;
+    else if(x.row.dateSrc==='header'&&hdrDates.indexOf(x.row.iso)<0)hdrDates.push(x.row.iso);
+  });
 
   var html='';
   if(matchState.done.length){
@@ -6802,7 +6857,9 @@ function renderMatch(){
       '<span>확인할 <b>'+open.length+'</b>줄</span>'+
       (multi?'<span>·</span><span>후보 여러 건 <b>'+multi+'</b>줄</span>':'')+
     '</div>';
-    html+='<p class="hint" style="margin:0 2px 10px">후보를 고르면 <b>매칭 확정</b> 버튼이 열려요. 확정 전에는 입금완료로 바뀌지 않아요.</p>';
+    html+='<p class="hint" style="margin:0 2px 10px">후보를 고르면 <b>매칭 확정</b> 버튼이 열려요. 확정 전에는 입금완료로 바뀌지 않아요.'+
+      (hdrDates.length?' 위 날짜 줄이 적용된 금액 줄은 <b>'+esc(hdrDates.join(' · '))+'</b> 입금일로 들어가요.':'')+
+      (todayN?' 날짜 없는 금액 줄 <b>'+todayN+'</b>개는 오늘(<b>'+esc(todayISO())+'</b>) 입금일로 들어가요.':'')+'</p>';
     html+=open.map(function(x){return matchCardHTML(x,refCount);}).join('');
   }else if(!matchState.done.length){
     html+='<div class="match-none">맞는 미입금 건이 없어요. 금액이나 날짜를 확인해 보세요.</div>';
@@ -6812,7 +6869,7 @@ function renderMatch(){
     html+='<details class="more"><summary>후보 없는 입금 '+empty.length+'줄 보기</summary>'+
       empty.map(function(x){
         var t=x.row;
-        return '<div class="txn-row">'+esc(t.iso)+' · '+fmt(t.amount)+'원'+(t.memo?' · '+esc(t.memo):'')+(x.skipped?' · 넘김':'')+'</div>';
+        return '<div class="txn-row">'+esc(t.iso)+(t.dateSrc==='today'?' (오늘 날짜)':(t.dateSrc==='header'?' (위 날짜)':''))+' · '+fmt(t.amount)+'원'+(t.memo?' · '+esc(t.memo):'')+(x.skipped?' · 넘김':'')+'</div>';
       }).join('')+'</details>';
   }
   host.innerHTML=html;
@@ -8894,7 +8951,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v33</b> · 2026-12-27 — 간단 입력(여러 줄로 한 번에 기록)에서 <b>날짜/상품명/가격/계정/카드</b>처럼 <b>/</b>로 계정과 카드까지 적으면 계정·카드가 자동으로 들어가고 카드 실적에도 잡혀요. (v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에 잡히게, v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v34</b> · 2026-12-28 — 입금 대조에서 <b>금액만</b> 써도(35500) 미입금 리뷰 후보를 찾고, 맨 위에 <b>날짜만 한 줄</b>(2026-12-28 · 12/28) 쓰고 아래에 금액을 줄바꿈해 쓰면 그 날짜 그대로 입금확인돼요(날짜 줄이 없으면 오늘 날짜). (v33 간단 입력 / 형식 계정·카드, v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에 잡히게, v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
