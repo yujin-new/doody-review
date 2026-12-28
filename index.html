@@ -376,6 +376,9 @@ textarea#stmt:focus{border-color:var(--ink2)}
 .m-dsrc{display:inline-block;margin-left:4px;padding:1px 5px;border-radius:6px;font-size:9.5px;font-weight:800;letter-spacing:-.01em;line-height:1.35;vertical-align:1px;border:1px solid var(--line);color:var(--muted);background:var(--paper2)}
 .m-dsrc.header{color:var(--blue);border-color:var(--blue-line);background:var(--blue-bg)}
 .m-dsrc.today{color:var(--amber);border-color:var(--amber);background:var(--amber-bg)}
+/* v35 — 입금 대조: 메모에서 입금자명으로 저장될 이름 안내 */
+.m-dep{margin-top:4px;font-size:10.5px;color:var(--mint);font-weight:800;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+.m-dep b{color:var(--mint-2);font-weight:800}
 .diff{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink2);margin-top:9px;line-height:1.4}
 .diff input{width:16px;height:16px;accent-color:var(--blue);flex:0 0 auto}
 .m-actions{margin-top:10px}
@@ -1268,7 +1271,7 @@ function paintTheme(id,mode){
       <div id="pending-deposits" hidden></div>
       <div class="card" id="dep-match" style="margin-bottom:12px">
         <div class="view-head" style="margin:0 0 6px"><h3>입금 내역 대조 · 여러 줄</h3></div>
-        <p class="hint" style="margin:0 2px 8px"><b>금액만</b> 한 줄씩 써도 돼요. 맨 위에 <b>날짜만</b>(<b>2026-12-28</b> · <b>12/28</b> · <b>12월 28일</b>) 쓰고 아래에 금액을 줄바꿈해 쓰면 그 날짜로, 날짜 줄이 없으면 <b>오늘 날짜</b>로 입금확인돼요. 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요.</p>
+        <p class="hint" style="margin:0 2px 8px"><b>금액만</b> 한 줄씩 써도 돼요. 맨 위에 <b>날짜만</b>(<b>2026-12-28</b> · <b>12/28</b> · <b>12월 28일</b>) 쓰고 아래에 금액을 줄바꿈해 쓰면 그 날짜로, 날짜 줄이 없으면 <b>오늘 날짜</b>로 입금확인돼요. 입금액이 비슷한 미입금 리뷰를 <b>전부 후보로</b> 모아요. 상품금액과 똑같으면 ‘정확 일치’, 리뷰비(1,000~10,000원)가 더해진 금액이면 ‘리뷰비 후보’예요. 후보 중 맞는 건을 고르고 <b>매칭 확정</b>을 눌러야 입금완료로 기록되고, 리뷰 메모에 입금대조 이력이 남아요. 금액 뒤에 적은 이름·메모(예: 3500 립비입금)는 입금자명이 비어 있을 때 함께 저장돼요.</p>
         <textarea id="stmt" rows="5" placeholder="2026-12-28&#10;35,500&#10;12,000&#10;8,900&#10;2026-12-05 32,900 헤드셋"></textarea>
         <div class="stmt-actions">
           <button class="btn solid" id="btn-parse" type="button">대조하기</button>
@@ -6714,6 +6717,31 @@ function matchDateTag(t){
   return '';
 }
 
+/* v35 — 입금 줄 메모(예: '12/25 3500 립비입금' → '립비입금')에서 입금자명 후보를 뽑는다.
+   '원'·'입금'·'이체'처럼 단순 단위만 남은 메모는 입금자명으로 쓰지 않고,
+   사용자가 적은 '립비입금'·'홍길동'·'쿠팡페이' 같은 이름은 그대로 살린 채 최대 40자(normRev 규칙)로 자른다. */
+var DEP_GENERIC_RE=/^(?:입금|입금완료|입금확인|입금됨|이체|이체완료|송금|송금완료|페이백|리뷰비|결제|승인|won|deposit|transfer|₩)$/i;
+function depositorFromMemo(memo){
+  var s=normTxt(memo).replace(/^[\-–—·:|,;\/]+(?:\s+|$)/,'').replace(/\s*[\-–—·:|,;\/]+$/,'').replace(/^["'“”‘’()\[\]]+|["'“”‘’()\[\]]+$/g,'').trim();
+  if(!s)return '';
+  var toks=s.split(' ').filter(Boolean);
+  if(toks.length&&toks.every(function(w){return DEP_GENERIC_RE.test(w.replace(/^["'“”‘’()\[\]]+|["'“”‘’()\[\]]+$/g,''));}))return '';
+  return s.slice(0,40).trim();
+}
+/* 매칭 카드 안내: 메모의 이름이 입금자명으로 어떻게 들어가는지 한눈에 */
+function matchDepNoteInner(t,selCand){
+  var autoDep=depositorFromMemo(t&&t.memo);
+  if(!autoDep)return '';
+  var ex=selCand?String(selCand.rev.depositor||'').trim():'';
+  if(ex&&ex!==autoDep)return '입금자 기존값 <b>'+esc(ex)+'</b> 유지 · 메모의 ‘'+esc(autoDep)+'’는 쓰지 않아요';
+  if(ex)return '입금자 <b>'+esc(ex)+'</b> 그대로 유지';
+  return '입금자명 <b>'+esc(autoDep)+'</b> 함께 저장';
+}
+function matchDepNoteDiv(t,selCand){
+  var inner=matchDepNoteInner(t,selCand);
+  return '<div class="m-dep" data-dep-note'+(inner?'':' hidden')+'>'+inner+'</div>';
+}
+
 function candRowHTML(c,idx,selId,refCount){
   var r=c.rev;
   var diffTxt=c.diff===0?'금액 일치':'+'+fmt(c.diff)+'원';
@@ -6771,6 +6799,7 @@ function matchCardHTML(x,refCount){
       '<span class="m-amt">'+fmt(t.amount)+'원</span>'+
     '</div>'+
     '<div class="m-txn">입금 <b>'+esc(t.iso)+'</b>'+matchDateTag(t)+(t.memo?' · '+esc(t.memo):'')+'</div>'+
+    matchDepNoteDiv(t,selCand)+
     '<p class="m-q">'+(n>1?'비슷한 후보 '+n+'건이에요. 맞는 건을 하나 고른 뒤 확정해 주세요.':'이 입금과 맞는지 확인하고 확정해 주세요.')+'</p>'+
     (same?'<p class="m-note">같은 상품·같은 금액이 '+n+'건이라 날짜·단톡방을 보고 골라야 해요.</p>':'')+
     '<div class="cand-list">'+body+'</div>'+
@@ -6791,6 +6820,9 @@ function refreshCard(idx){
   });
   var selCand=(x.selId&&x.selId!=='__none')?x.cands.filter(function(c){return c.rev.id===x.selId;})[0]:null;
   var skip=(x.selId==='__none');
+  /* v35 — 고른 후보에 따라 '입금자명으로 저장 / 기존 입금자명 유지' 안내를 바꾼다 */
+  var depEl=card.querySelector('[data-dep-note]');
+  if(depEl){var depInner=matchDepNoteInner(x.row,selCand);depEl.innerHTML=depInner;depEl.hidden=!depInner;}
   var btn=card.querySelector('[data-confirm]');
   if(btn){
     btn.disabled=!(selCand||skip);
@@ -6845,7 +6877,7 @@ function renderMatch(){
     html+='<div class="done-box">'+
       '<div class="done-h">✓ 매칭 확정 '+matchState.done.length+'건</div>'+
       matchState.done.map(function(d){
-        return '<div class="done-row"><b>'+esc(d.name)+'</b> · '+won(d.amount)+' 입금확인 ('+esc(d.date)+')'+(d.extra?' · 리뷰비 +'+won(d.extra):'')+'</div>';
+        return '<div class="done-row"><b>'+esc(d.name)+'</b> · '+won(d.amount)+' 입금확인 ('+esc(d.date)+')'+(d.extra?' · 리뷰비 +'+won(d.extra):'')+(d.dep?' · 입금자 <b>'+esc(d.dep)+'</b>'+(d.depKept?' 유지':''):'')+'</div>';
       }).join('')+
       '<div class="done-foot"><button class="btn ghost small" data-go="ledger" type="button">리뷰 장부에서 보기</button></div>'+
     '</div>';
@@ -6937,14 +6969,19 @@ $('#match-out').addEventListener('click',function(e){
     r.paid_date=x.row.iso||todayISO();
     if(addDiff>0)r.extraFee=(Number(r.extraFee)||0)+addDiff;
   }
+  /* v35 — 입금 줄 메모에 적은 이름('12/25 3500 립비입금' → '립비입금')을 입금자명이 비어 있을 때만 함께 저장 */
+  var autoDep=depositorFromMemo(x.row.memo);
+  var prevDep=String(r.depositor||'').trim();
+  var depSaved='';
+  if(autoDep&&!prevDep){r.depositor=autoDep;depSaved=autoDep;}
   r.memo=appendConfirmMemo(r.memo,x.row.iso,x.row.amount);
   saveRev(normRev(r));
-  matchState.done.push({name:r.name+(partial?' (1개분)':''),amount:x.row.amount,date:x.row.iso,extra:partial?0:addDiff});
+  matchState.done.push({name:r.name+(partial?' (1개분)':''),amount:x.row.amount,date:x.row.iso,extra:partial?0:addDiff,dep:depSaved||prevDep,depSaved:!!depSaved,depKept:!!(prevDep&&autoDep&&!depSaved)});
   pendDropLine(x.row);
   var k=matchState.txns.indexOf(x);
   if(k>=0)matchState.txns.splice(k,1);
   renderSummary();renderLedger();renderSchedule();renderMatch();renderMonthSelect();renderIncome();renderCalendar();
-  toast(r.name+' '+won(x.row.amount)+(partial?' 1개분 입금확정 · 남은 수량 '+r.qty+'개':' 입금완료 확정')+(addDiff>0?' · 리뷰비 +'+won(addDiff):''));
+  toast(r.name+' '+won(x.row.amount)+(partial?' 1개분 입금확정 · 남은 수량 '+r.qty+'개':' 입금완료 확정')+(addDiff>0?' · 리뷰비 +'+won(addDiff):'')+(depSaved?' · 입금자 '+depSaved:(prevDep&&autoDep?' · 입금자 '+prevDep+' 유지':'')));
 });
 
 /* ---------- 저장 후 공통 다시 그리기 ---------- */
@@ -8951,7 +8988,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v34</b> · 2026-12-28 — 입금 대조에서 <b>금액만</b> 써도(35500) 미입금 리뷰 후보를 찾고, 맨 위에 <b>날짜만 한 줄</b>(2026-12-28 · 12/28) 쓰고 아래에 금액을 줄바꿈해 쓰면 그 날짜 그대로 입금확인돼요(날짜 줄이 없으면 오늘 날짜). (v33 간단 입력 / 형식 계정·카드, v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에 잡히게, v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v35</b> · 2026-12-28 — 입금 대조에서 금액 뒤에 적은 이름·메모(예: 12/25 3500 립비입금)를 <b>매칭 확정</b>할 때 <b>입금자명</b>으로 함께 저장해요(이미 입금자명이 적혀 있으면 그대로 유지, 3500원 입금처럼 단위만 남으면 저장 안 함). (v34 입금 대조 금액만·날짜 한 줄 아래 금액 줄, v33 간단 입력 / 형식 계정·카드, v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에 잡히게, v30 모든 항목 칩 줄에서 ＋ 추가·꾹 눌러 빼기, v29 입력·수정 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로 버튼·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
