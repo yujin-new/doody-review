@@ -893,6 +893,17 @@ span.chip.card-chip{user-select:none}
 /* v33 — 여러 줄 미리보기 줄의 계정·카드 칩 줄 */
 .bulk-acctline .chiprow,.bulk-cardline .chiprow{flex:1 1 100%;min-width:0}
 .bulk-acctline .chip,.bulk-cardline .chip{font-size:11px;font-weight:700;padding:5px 8px}
+/* v37 — 여러 줄 미리보기 줄의 계정·카드 드롭다운(단톡 드롭다운과 같은 모양) */
+.bulk-pickrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px;min-width:0}
+.bulk-pickrow.one{grid-template-columns:minmax(0,1fr)}
+.bulk-pick{display:flex;align-items:stretch;gap:4px;min-width:0}
+.bulk-pick select{flex:1 1 auto;width:100%;min-width:0;border:1px solid var(--line2);background:var(--paper2);color:var(--ink);border-radius:8px;padding:6px 7px;font:inherit;font-size:12px;outline:none;max-width:none}
+.bulk-pick select:focus{border-color:var(--ink2)}
+.bulk-addbtn{flex:0 0 auto;width:30px;min-height:30px;border:1px solid var(--rose-line);background:var(--paper);color:var(--rose);border-radius:8px;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bulk-picknote{margin:5px 1px 0;font-size:10px;font-weight:700;color:var(--muted);line-height:1.45;word-break:keep-all}
+.bulk-pickhint{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:5px;min-width:0}
+.bulk-pickhint .bulk-picknote{margin:0}
+.bulk-addraw{font-size:10.5px;font-weight:800;padding:4px 8px}
 /* v16 — 금액 1원 단위 · 숫자는 오른쪽 정렬(tabular-nums)
    라벨은 왼쪽, 금액은 오른쪽. 달력 날짜 칸(.cal-x)만 좁아서 '만원' 축약을 그대로 쓴다. */
 .num,.stat-value,.stat-sub,.cm-v,.dn-v,.cmp-tv,.cmp-pct,.cmp-amt,.cal-x,.day-net{font-variant-numeric:tabular-nums}
@@ -1250,7 +1261,7 @@ function paintTheme(id,mode){
           <button type="button" class="btn small solid" id="qbulk-parse">읽어서 확인</button>
           <button type="button" class="btn small ghost" id="qbulk-clear">지우기</button>
         </div>
-        <p class="qbulk-tip">한 줄에 한 건씩. 상품명·금액·수량(<b>3개</b>)·날짜(<b>12.07</b>)·단톡방을 같이 적으면 알아서 나눠요. <b>날짜/상품명/가격/계정/카드</b>처럼 <b>/</b>로 뒤에 계정·카드를 붙이면 그 계정·카드로 들어가요(<b>12/27/선크림/15000/유진/삼성</b>). 확인 화면에서 체크한 건만 장부에 들어가요. 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
+        <p class="qbulk-tip">한 줄에 한 건씩. 상품명·금액·수량(<b>3개</b>)·날짜(<b>12.07</b>)·단톡방을 같이 적으면 알아서 나눠요. <b>날짜/상품명/가격/계정/카드</b>처럼 <b>/</b>로 뒤에 계정·카드를 붙이면 그 계정·카드로 들어가요(<b>12/27/선크림/15000/유진/삼성</b>). 확인 화면에서 계정·카드를 목록에서 바로 고르고(현금도 있어요), 체크한 건만 장부에 들어가요. 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
         <div id="qbulk-preview"></div>
       </div>
       <div class="search">
@@ -1438,7 +1449,7 @@ function paintTheme(id,mode){
           <div class="f"><span class="fl">등록할 유형</span><div class="chiprow" id="bulk-types"></div></div>
           <div class="f" id="bulk-pay-row"><span class="fl">결제수단 <em>생활비 · 비우면 줄에 적힌 대로</em></span><div class="chiprow" id="bulk-pays"></div></div>
           <textarea id="bulk-text" rows="5" placeholder="한 줄에 한 건씩 붙여넣으세요&#10;예) 12/27/선크림/15000/유진/삼성&#10;귤 10,700 3개 ○○방&#10;12.07 캠핑그릴 43,880 ○○방&#10;장보기 | 23,000 | | 12.08"></textarea>
-          <p class="bulk-tip">상품명·금액·수량(3개)·날짜(12.07)·단톡방을 한 줄에 같이 적으면 알아서 나눠요. <b>날짜/상품명/가격/계정/카드</b>처럼 <b>/</b>로 계정·카드까지 적어도 돼요(<b>12/27/선크림/15000/유진/삼성</b>). 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
+          <p class="bulk-tip">상품명·금액·수량(3개)·날짜(12.07)·단톡방을 한 줄에 같이 적으면 알아서 나눠요. <b>날짜/상품명/가격/계정/카드</b>처럼 <b>/</b>로 계정·카드까지 적어도 돼요(<b>12/27/선크림/15000/유진/삼성</b>). 확인 화면에서 계정·카드를 목록에서 바로 고르고(현금도 있어요). 금액 뒤 <b>+1</b>은 추가리뷰비 1,000원(<b>+0.5</b>는 500원).</p>
           <div class="bulk-actions">
             <button type="button" class="btn small solid" id="bulk-parse">줄 나눠 보기</button>
             <button type="button" class="btn small ghost" id="bulk-clear">지우기</button>
@@ -2103,45 +2114,82 @@ function bulkExtraLineHTML(it){
     '</div>';
 }
 function bulkPayLineHTML(which,it){
-  var p=bulkPayOf(which,it),auto=normPay(it&&it.pay);
-  if(!p&&it&&it.cardId)p='카드';   /* v33 — 카드를 고르면 결제수단도 카드 */
+  var auto=normPay(it&&it.pay),p;
+  if(it&&it.cardCash)p='현금';              /* v37 — 카드 드롭다운에서 고른 현금 */
+  else if(it&&it.cardId)p='카드';            /* v33 — 카드를 고르면 결제수단도 카드 */
+  else p=bulkPayOf(which,it);
+  if(!p&&it&&it.cardId)p='카드';
   return '<div class="bulk-payline"><span class="bulk-pay-t">결제수단</span>'+
     (p?'<span class="tag pay'+payClass(p)+'">'+esc(p)+'</span>':'<span class="tag">미지정</span>')+
     (auto&&auto!==p?'<span class="bulk-pay-t">줄에서 '+esc(auto)+'</span>':'')+
     '</div>';
 }
-/* v33 — 미리보기 줄에서 계정·카드 확인·변경 (계정·카드 칸이 있는 '/' 형식 줄에만 보인다) */
-function bulkAcctLineHTML(it,i){
-  var cur=String(it.acct==null?'':it.acct);
+/* v37 — 미리보기 줄의 계정·카드 드롭다운('단톡' 드롭다운과 같은 모양)
+   · 계정: '계정 미지정' + 등록 계정(최근 쓴 순서). '/' 형식에서 못 찾은 이름도 임시 항목으로 넣어 값이 사라지지 않는다.
+   · 카드: '카드 미지정' · '현금' + 등록 카드. '현금'은 결제수단 ‘현금’으로 저장되고 카드 실적에는 안 잡힌다.
+   · '/' 형식에서 못 찾은 카드 이름도 임시 항목으로 남기고, 그 자리에서 '카드로 추가' 버튼을 보여 준다. */
+var BULK_CASH_VAL='__cash', BULK_CARDRAW_VAL='__raw';
+function bulkAcctSelectHTML(it){
+  var cur=String(it&&it.acct!=null?it.acct:'').trim();
   var list=recentSort('account',accountList().slice());
-  if(cur&&list.indexOf(cur)<0)list.push(cur);
-  var chips=list.map(function(a){
-    return '<button type="button" class="chip'+(a===cur?' on':'')+'" data-bacct="'+i+'" data-bacctv="'+esc(a)+'" aria-pressed="'+(a===cur?'true':'false')+'">'+esc(a)+'</button>';
+  var opts='<option value="">계정 미지정</option>';
+  if(cur&&list.indexOf(cur)<0)opts+='<option value="'+esc(cur)+'" selected>'+esc(cur)+' (목록에 없음)</option>';
+  opts+=list.map(function(a){
+    return '<option value="'+esc(a)+'"'+(a===cur?' selected':'')+'>'+esc(a)+'</option>';
   }).join('');
-  return '<div class="bulk-payline bulk-acctline"><span class="bulk-pay-t">계정</span>'+
-    '<div class="chiprow wrap">'+chips+
-    '<button type="button" class="chip more qadd-chip" data-qadd="account" aria-label="계정 바로 추가">＋</button></div>'+
-    (it.acctMiss&&cur?'<span class="bulk-pay-t">‘'+esc(cur)+'’ 은 목록에 없는 계정 이름이에요 · 이 이름 그대로 저장돼요</span>':'')+
-    (cur?'':'<span class="bulk-pay-t">계정을 안 고르면 계정 없이 저장돼요</span>')+
-    '</div>';
+  return opts;
 }
-function bulkCardLineHTML(it,i,which){
-  var cid=String(it.cardId||''),raw=String(it.cardRaw||'');
-  var payNow=which?bulkPayOf(which,it):'';
-  var chips='<button type="button" class="chip'+(cid?'':' on')+'" data-bcard="'+i+'" data-bcardv="" aria-pressed="'+(cid?'false':'true')+'">선택 안 함</button>';
-  chips+=cards.map(function(c){
-    var on=(c.id===cid);
-    return '<button type="button" class="chip card-chip'+(on?' on':'')+'" data-bcard="'+i+'" data-bcardv="'+esc(c.id)+'" aria-pressed="'+(on?'true':'false')+'"'+(on?'':' style="border-color:'+esc(cardColorOf(c,cards.indexOf(c)))+'"')+'>'+esc(c.name)+'</button>';
+function bulkCardSelectHTML(it){
+  var cid=String(it&&it.cardId?it.cardId:''), raw=String(it&&it.cardRaw?it.cardRaw:''), cash=!!(it&&it.cardCash);
+  var opts='<option value="">카드 미지정</option>';
+  opts+='<option value="'+BULK_CASH_VAL+'"'+(cash?' selected':'')+'>현금</option>';
+  if(it&&it.cardMiss&&raw&&!cash)opts+='<option value="'+BULK_CARDRAW_VAL+'" selected>'+esc(raw)+' (목록에 없음)</option>';
+  opts+=cards.map(function(c){
+    return '<option value="'+esc(c.id)+'"'+(c.id===cid&&!cash?' selected':'')+'>'+esc(c.name)+'</option>';
   }).join('');
-  if(it.cardMiss&&raw){
-    chips+='<button type="button" class="chip card-chip" data-bcardadd="'+i+'" data-bcardraw="'+esc(raw)+'">＋ ‘'+esc(raw)+'’ 카드로 추가</button>';
+  return opts;
+}
+function bulkAcctPickHTML(it){
+  return '<div class="bulk-pick"><select data-bi-f="acct" aria-label="계정">'+bulkAcctSelectHTML(it)+'</select>'+
+    '<button type="button" class="bulk-addbtn qadd-chip" data-qadd="account" aria-label="계정 바로 추가" title="계정 바로 추가">＋</button></div>';
+}
+function bulkCardPickHTML(it){
+  return '<div class="bulk-pick"><select data-bi-f="card" aria-label="카드">'+bulkCardSelectHTML(it)+'</select>'+
+    '<button type="button" class="bulk-addbtn qadd-chip" data-qadd="card" aria-label="카드 바로 추가" title="카드 바로 추가">＋</button></div>';
+}
+function bulkPickHintsHTML(it,i,itType){
+  var acct=String(it&&it.acct!=null?it.acct:'').trim();
+  var raw=String(it&&it.cardRaw?it.cardRaw:'').trim();
+  var h='';
+  if(itType==='review'&&it&&it.acctMiss&&acct)h+='<p class="bulk-picknote">‘'+esc(acct)+'’ 목록에 없는 계정 이름이에요 · 이 이름 그대로 저장돼요</p>';
+  if(it&&it.cardMiss&&raw&&!it.cardCash){
+    h+='<div class="bulk-pickhint"><span class="bulk-picknote">‘'+esc(raw)+'’ 이름의 카드가 아직 없어요</span>'+
+      '<button type="button" class="chip card-chip bulk-addraw" data-bcardadd="'+i+'" data-bcardraw="'+esc(raw)+'">＋ ‘'+esc(raw)+'’ 카드로 추가</button></div>';
   }
-  return '<div class="bulk-payline bulk-cardline"><span class="bulk-pay-t">카드</span>'+
-    '<div class="chiprow wrap">'+chips+
-    '<button type="button" class="chip more qadd-chip" data-qadd="card" aria-label="카드 바로 추가">＋</button></div>'+
-    (it.cardMiss&&raw?'<span class="bulk-pay-t">‘'+esc(raw)+'’ 이름의 카드가 아직 없어요 · 카드를 누르면 바꿔요</span>':'')+
-    (cid&&payNow&&payNow!=='카드'?'<span class="bulk-pay-t">결제수단을 ‘'+esc(payNow)+'’로 골라서 저장할 때 카드는 빠져요</span>':'')+
-    '</div>';
+  if(it&&it.cardCash)h+='<p class="bulk-picknote">현금으로 저장돼요 · 카드 실적에는 안 잡혀요</p>';
+  return h;
+}
+function bulkFixItem(it){
+  if(!it)return it;
+  if(it.acct==null)it.acct='';
+  if(it.acctRaw==null)it.acctRaw='';
+  if(it.acctMiss==null)it.acctMiss=false;
+  if(it.cardId==null)it.cardId='';
+  if(it.cardRaw==null)it.cardRaw='';
+  if(it.cardName==null)it.cardName='';
+  if(it.cardMiss==null)it.cardMiss=false;
+  it.cardCash=!!it.cardCash;
+  return it;
+}
+/* v37 — 생활비 '결제수단' 일괄 칩을 누르면 그 줄들의 카드·현금 드롭다운도 함께 맞춘다 */
+function bulkApplyPayToItems(items,v){
+  if(!v)return;
+  (items||[]).forEach(function(it){
+    if(!it)return;
+    if(v==='현금'){it.cardCash=true;it.cardId='';it.cardMiss=false;}
+    else if(v==='카드'){it.cardCash=false;}
+    else{it.cardCash=false;it.cardId='';it.cardMiss=false;}
+  });
 }
 function bulkAddCardByName(name){
   name=String(name==null?'':name).trim().slice(0,24);
@@ -4403,7 +4451,7 @@ function commitQuickCard(){
     if(ctx.area==='form'){selectQuickCard(dup.id);toast('이미 있는 카드예요 · 골라 뒀어요');}
     else if(ctx.area==='bulk'){
       var dSt=BULK[ctx.which],dIt=(dSt&&dSt.items)?dSt.items[ctx.bi]:null;
-      if(dIt){dIt.cardId=dup.id;dIt.cardRaw=name;dIt.cardMiss=false;bulkRender(ctx.which);}   /* v33 */
+      if(dIt){dIt.cardId=dup.id;dIt.cardRaw=name;dIt.cardMiss=false;dIt.cardCash=false;bulkRender(ctx.which);}   /* v33 */
       toast('이미 있는 카드예요 · 골라 뒀어요');
     }
     else toast('이미 있는 카드예요');
@@ -4432,7 +4480,7 @@ function commitQuickCard(){
   }
   if(ctx.area==='bulk'){   /* v33 — 그 줄의 카드로 바로 고른다 */
     var nSt=BULK[ctx.which],nIt=(nSt&&nSt.items)?nSt.items[ctx.bi]:null;
-    if(nIt){nIt.cardId=c.id;nIt.cardRaw=name;nIt.cardMiss=false;bulkRender(ctx.which);}
+    if(nIt){nIt.cardId=c.id;nIt.cardRaw=name;nIt.cardMiss=false;nIt.cardCash=false;bulkRender(ctx.which);}
   }
   renderLedger();
   toast('‘'+name+'’ 카드 추가했어요'+(target?' · 목표 '+won(target):''));
@@ -8947,6 +8995,7 @@ function bulkCardFor(token){
   var cid='';for(var i=0;i<cards.length;i++)if(cards[i].name===hit){cid=cards[i].id;break;}
   return {raw:t,id:cid,name:hit,miss:!cid};
 }
+function bulkIsCashToken(t){return /^(현금|현금결제|cash)$/i.test(bulkSlashNorm(t));}   /* v37 — 카드 칸의 '현금' */
 function parseSlashLine(s){
   if(String(s).indexOf('/')<0)return null;
   var raw=s,d=bulkSlashDate(s);
@@ -8959,7 +9008,7 @@ function parseSlashLine(s){
   if(!pr)return null;
   var it={name:'',amount:pr.amount,qty:1,group:'',date:d?d.date:'',memo:'',inc:true,match:null,pay:'',
     extra:0,extraUnit:0,extraRaw:'',raw:raw,acct:'',acctRaw:'',acctShown:false,acctMiss:false,
-    cardId:'',cardRaw:'',cardName:'',cardShown:false,cardMiss:false};
+    cardId:'',cardRaw:'',cardName:'',cardShown:false,cardMiss:false,cardCash:false};
   var nq=bulkTakeQty(nm);
   if(nq.qty){it.qty=nq.qty;nm=nq.text;}
   if(pr.qty)it.qty=Math.max(it.qty,pr.qty);
@@ -8974,8 +9023,12 @@ function parseSlashLine(s){
   }
   if(parts.length>=4&&parts[3]!==''){
     it.cardShown=true;
-    var c=bulkCardFor(parts[3]);
-    it.cardRaw=c.raw;it.cardId=c.id;it.cardName=c.name;it.cardMiss=c.miss;
+    if(bulkIsCashToken(parts[3])){   /* v37 — 카드 칸에 '현금'이라고 적으면 현금 결제로 */
+      it.cardCash=true;it.cardRaw=parts[3];it.cardId='';it.cardName='';it.cardMiss=false;
+    }else{
+      var c=bulkCardFor(parts[3]);
+      it.cardRaw=c.raw;it.cardId=c.id;it.cardName=c.name;it.cardMiss=c.miss;
+    }
   }
   if(parts.length>=5&&parts.slice(4).join('/').trim()){
     it.memo=parts.slice(4).join(' / ').trim();
@@ -8989,7 +9042,8 @@ function parseBulkLine(raw){
   if(!s)return null;
   s=s.replace(/^[-*•·\u2022\s]+/,'').replace(/^\d{1,2}[)\].]\s+/,'').trim();
   if(!s)return null;
-  var it={name:'',amount:0,qty:1,group:'',date:'',memo:'',inc:true,match:null,pay:'',extra:0,extraUnit:0,extraRaw:'',raw:s};
+  var it={name:'',amount:0,qty:1,group:'',date:'',memo:'',inc:true,match:null,pay:'',extra:0,extraUnit:0,extraRaw:'',raw:s,
+    acct:'',acctRaw:'',acctShown:false,acctMiss:false,cardId:'',cardRaw:'',cardName:'',cardShown:false,cardMiss:false,cardCash:false};
   if(/[|｜\t]/.test(s)){
     var p=s.split(/\s*[|｜\t]\s*/).map(function(v){return String(v==null?'':v).trim();});
     var _pn=payFromText(p[0]||'');
@@ -9227,11 +9281,12 @@ function bulkPreviewHTML(which){
         '<input type="number" class="num" inputmode="numeric" min="1" step="1" data-bi-f="qty" value="'+(it.qty||1)+'" title="수량">'+
         '<input type="date" data-bi-f="date" value="'+esc(it.date||todayISO())+'">'+
       '</div>'+
-      (itType==='expense'?bulkCatRowHTML(it,i):(itType==='side'?'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
+      (itType==='expense'?bulkCatRowHTML(it,i)+'<div class="bulk-pickrow one">'+bulkCardPickHTML(it)+'</div>'+bulkPickHintsHTML(it,i,itType)+bulkPayLineHTML(which,it):(itType==='side'?'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
         bulkSideCatRowHTML(it,i)+'</div>':'<div class="bulk-grid" style="grid-template-columns:minmax(0,1fr)">'+
         '<select data-bi-f="group">'+groupSelectHTML(it.group)+'</select>'+
-      '</div>'+(it.acctShown?bulkAcctLineHTML(it,i):'')+(it.cardShown?bulkCardLineHTML(it,i,which):'')))+
-      (itType==='expense'?bulkPayLineHTML(which,it)+(it.cardShown?bulkCardLineHTML(it,i,which):''):(itType==='side'?'':bulkExtraLineHTML(it)))+
+      '</div>'+
+      '<div class="bulk-pickrow">'+bulkAcctPickHTML(it)+bulkCardPickHTML(it)+'</div>'+   /* v37 — 계정·카드 드롭다운 */
+      bulkPickHintsHTML(it,i,itType)+bulkExtraLineHTML(it)))+
       '<div class="bulk-meta">'+tag+why+'</div>'+
     '</div>';
   }).join('');
@@ -9264,11 +9319,14 @@ function bulkParse(which){
     bulkRenderTypes(which);
   }
   items.forEach(function(it){
+    bulkFixItem(it);
+    if(st.type!=='side'&&!it.cardId&&!it.cardCash&&normPay(it.pay)==='현금')it.cardCash=true;   /* v37 — 줄에 적은 '현금'도 카드 드롭다운에 */
     it.match=bulkMatchOf(it,st.type);
     it.inc=true;
     /* 생활비 줄은 그 줄이 고른 카테고리로 저장된다 — 처음에는 메인 폼에서 고른 카테고리에서 시작 */
     it.cat=(which!=='sheet')?'':(st.type==='expense'?(formCat||''):(st.type==='side'?(it.cat||sideCat||'기타'):''));
   });
+  if(st.type==='expense'&&st.pay)bulkApplyPayToItems(items,st.pay);   /* v37 — 위에서 고른 결제수단을 줄 카드 드롭다운에도 */
   st.items=items;
   bulkRender(which);
   if(which==='main'){
@@ -9289,14 +9347,15 @@ function bulkCommit(which){
     var date=it.date||todayISO();
     if(st.type==='review'||(st.type!=='side'&&Number(it.extra)>0)){
       var _q=Math.max(1,Number(it.qty)||1);
-      var _cid=String(it.cardId||'');
+      var _cash=!!it.cardCash;                                                /* v37 — 드롭다운에서 고른 현금 */
+      var _cid=_cash?'':String(it.cardId||'');
       var _cards=[];if(_cid){for(var _ci=0;_ci<_q;_ci++)_cards.push(_cid);}   /* v33 — 고른 카드로 수량만큼 실적 */
       var _accts=it.acct?[it.acct]:((it.accounts||[]).slice());               /* v33 — '날짜/상품/가격/계정/카드'의 계정 */
       var rec=normRev({
         id:genId('r'),date:date,name:name,unit:amount,qty:_q,
         group:it.group||'',accounts:_accts,ship:'실배송',extraFee:Number(it.extra)||0,status:'unpaid',
         deadline:addDaysISO(date,DUE_DAYS),dueDate:'',memo:it.memo||'',
-        cardId:_cid,cards:_cards
+        payMethod:_cash?'현금':'',cardId:_cid,cards:_cards
       });
       saveRev(rec);
       /* v16 — 수량 2개 이상인데 계정이 없으면 등록 뒤에 계정을 고르게 한다 */
@@ -9304,8 +9363,9 @@ function bulkCommit(which){
     }else{
       /* v25 — 수입 줄은 수입 기록으로(분류·결제수단 없음) */
       var isSide=(st.type==='side');
-      var _eCard=isSide?'':String(it.cardId||'');
-      var _ePay=isSide?'':bulkPayOf(which,it);
+      var _eCash=!isSide&&!!it.cardCash;                                      /* v37 — 드롭다운에서 고른 현금 */
+      var _eCard=isSide||_eCash?'':String(it.cardId||'');
+      var _ePay=isSide?'':(_eCash?'현금':(_eCard?'카드':bulkPayOf(which,it)));
       /* v33 — 카드가 있으면 결제수단을 '카드'로 (현금·포인트로 일괄 지정했으면 카드는 안 붙인다) */
       if(_eCard&&_ePay&&_ePay!=='카드')_eCard='';
       if(_eCard&&!_ePay)_ePay='카드';
@@ -9356,6 +9416,18 @@ function bulkBind(which){
     else if(f==='qty'){item.qty=Math.max(1,Number(t.value)||1);if(Number(item.extraUnit)>0)item.extra=item.extraUnit*item.qty;bulkRender(which);return;}   /* v16 — 수량을 바꾸면 리뷰비도 1개당×수량 */
     else if(f==='date')item.date=t.value||'';
     else if(f==='group')item.group=t.value||'';
+    else if(f==='acct'){   /* v37 — 계정 드롭다운 */
+      item.acct=t.value||'';item.acctRaw=item.acct;item.acctMiss=false;
+      bulkRender(which);return;
+    }
+    else if(f==='card'){   /* v37 — 카드·현금 드롭다운 */
+      var cv=t.value||'';
+      if(cv===BULK_CASH_VAL){item.cardCash=true;item.cardId='';item.cardMiss=false;}
+      else if(cv===BULK_CARDRAW_VAL){item.cardCash=false;item.cardId='';item.cardMiss=true;}
+      else if(!cv){item.cardCash=false;item.cardId='';item.cardMiss=false;item.cardRaw='';}
+      else{item.cardCash=false;item.cardId=cv;item.cardMiss=false;var _cc=cardById(cv);if(_cc){item.cardName=_cc.name;item.cardRaw=_cc.name;}}
+      bulkRender(which);return;
+    }
     else if(f==='extra'){item.extra=moneyNum(t.value);item.extraRaw='';bulkRender(which);return;}   /* v15 */
   });
   host.addEventListener('click',function(e){
@@ -9384,7 +9456,7 @@ function bulkBind(which){
       var addRaw=addEb.getAttribute('data-bcardraw')||addItem.cardRaw||'';
       var nid=bulkAddCardByName(addRaw);
       if(!nid)return;
-      addItem.cardId=nid;addItem.cardMiss=false;addItem.cardRaw=addRaw;
+      addItem.cardId=nid;addItem.cardMiss=false;addItem.cardRaw=addRaw;addItem.cardCash=false;
       toast('‘'+addRaw+'’ 카드를 추가했어요');
       bulkRender(which);return;
     }
@@ -9418,6 +9490,7 @@ function bulkBind(which){
     if(!b)return;
     var v=b.getAttribute('data-bpay')||'',cur=BULK[which].pay||'';
     BULK[which].pay=(v&&cur===v)?'':v;   /* 같은 칩을 다시 누르면 해제 */
+    if(BULK[which].pay)bulkApplyPayToItems(BULK[which].items,BULK[which].pay);   /* v37 — 고른 결제수단을 줄 카드 드롭다운에도 */
     bulkRenderPays(which);
     if(BULK[which].items.length)bulkRender(which);
   });
@@ -9640,7 +9713,7 @@ function renderBackupSheet(){
     '<button type="button" class="bk-btn" data-bk-file="1"><b>📂 백업 파일에서 복원</b><span>내보낸 JSON 파일을 고르면 그 내용으로 장부를 되살려요.</span></button>'+
     '<button type="button" class="bk-btn" data-bk-auto="1"><b>🕘 자동 백업에서 복원</b><span>'+(has?('마지막 자동 백업 '+when+' · '+esc(bkCountsText(localBackup.counts))):'아직 자동 백업이 없어요.')+'</span></button>'+
     '<p class="bk-note">복원하면 지금 장부가 그 내용으로 바뀌어요. 복원 직전 상태도 자동 백업에 한 번 더 남겨 둡니다. 이 장부는 이 기기의 브라우저에만 저장되니, 기기를 바꾸거나 브라우저 기록을 지우기 전에 <b>백업 저장</b>으로 파일을 꼭 내려받아 두세요.</p>'+
-    '<p class="bk-note">앱 버전 <b>v36</b> · 2026-12-28 — <b>가계부 6대 기능</b>: 💸 생활비 예산(전체·카테고리별, 80% 주의·100% 초과 경고) · 📺 구독료(월/분기/연 → 월 환산·연간 총액) · 🗓️ 급여일(월 시작일 1~28, 기간 라벨에 실제 날짜 범위) · 🏦 순자산·저축 목표(자산−부채·전월 대비·달성률) · 🌱 무지출 챌린지(달력 표시·무지출 일수) · 수입 원천징수 3.3% 적립 계산. 예산·구독료·급여일·순자산·3.3% 체크는 백업 JSON에 함께 담겨요. (v35 입금 대조 메모 이름→입금자명, v34 금액만·날짜 한 줄 아래 금액 줄, v33 간단 입력 / 형식 계정·카드, v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에, v30 모든 항목 칩 ＋·꾹 눌러 빼기, v29 입력 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
+    '<p class="bk-note">앱 버전 <b>v37</b> · 2026-12-30 — <b>간단 입력 미리보기 계정·카드 드롭다운</b>: 여러 줄로 한 번에 기록 → 읽어서 확인 미리보기 카드에서 계정·카드를 단톡 드롭다운처럼 목록에서 바로 골라요. 카드 목록에는 <b>현금</b>도 있어서 현금 결제는 결제수단 ‘현금’으로 저장되고 카드 실적에는 안 잡혀요. (v36 가계부 6대 기능 · 예산·구독료·급여일·순자산·무지출·3.3% 적립, v35 입금 대조 메모 이름→입금자명, v34 금액만·날짜 한 줄 아래 금액 줄, v33 간단 입력 / 형식 계정·카드, v32 달력 4칸 상세·입금 대조 탭, v31 상품 0원+리뷰비만 입금된 건도 수입에, v30 모든 항목 칩 ＋·꾹 눌러 빼기, v29 입력 창 ＋·꾹 눌러 빼기, v28 결제수단 나누기, v27 맨 위로·검색 ✕, v26 추가 리뷰비 1개당, v25 리뷰 마감일 구매일+5일, v24 창 위 취소·저장, v23 밝기 모드, v22 현황 순서, v21 카드 실적, v20 오타 검색, v19 리뷰완료, v16 1원 단위는 그대로예요.)</p>';
 }
 function openBackupSheet(){
   renderBackupSheet();
